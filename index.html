@@ -17,6 +17,7 @@
 <body>
 
 <a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true"></div>
 
 <!-- SVG icons used across the page -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -40,6 +41,7 @@
     <label for="menu" class="menu-btn" aria-hidden="true"><span></span></label>
     <nav class="links" aria-label="Main">
       <a href="#services">Services</a>
+      <a href="#builder">Case builder</a>
       <a href="#partners">Who we help</a>
       <a href="#process">Process</a>
       <a href="#quality">Quality</a>
@@ -55,7 +57,7 @@
     <div class="container hero-grid">
       <div>
         <p class="pill">Outsourcing dental laboratory</p>
-        <h1>Your remote lab bench for <em>precise restorations</em></h1>
+        <h1>Your remote lab bench for <em>precise <span class="swap">restorations</span></em></h1>
         <p class="lead">Meixiao Dental makes crowns, bridges, implant restorations and dentures for dentists and dental labs. Send a digital scan or a physical case with your prescription.</p>
         <div class="actions">
           <a href="#quote" class="btn">Get a quote <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -84,6 +86,11 @@
       <li><b>Checked before dispatch</b><span>Fit, contacts and shade</span></li>
     </ul>
   </section>
+
+  <div class="marquee">
+    <div class="marquee-track"><ul><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Zirconia</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>E.max</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PFM</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Implant crowns</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Custom abutments</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Veneers</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Dentures</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Cobalt-chrome</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PEEK</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PMMA</li></ul><ul aria-hidden="true"><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Zirconia</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>E.max</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PFM</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Implant crowns</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Custom abutments</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Veneers</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Dentures</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Cobalt-chrome</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PEEK</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PMMA</li></ul></div>
+    <button type="button" class="pause" aria-pressed="false" aria-label="Pause or play the moving list">Pause</button>
+  </div>
 
   <section class="section" id="services">
     <div class="container">
@@ -124,6 +131,68 @@
           <h3>Frameworks</h3>
           <p>Cobalt-chrome and PEEK frameworks for fixed and removable work.</p>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tint" id="builder">
+    <div class="container">
+      <header class="head">
+        <p class="eyebrow">Case builder</p>
+        <h2>Sketch your case in seconds</h2>
+        <p>Tap the teeth, pick a restoration and shade, then send it straight to the quote form.</p>
+      </header>
+      <noscript><p class="note">The case builder needs JavaScript. You can still describe your case in the quote form below.</p></noscript>
+      <p class="planner-off note">Loading the case builder&hellip;</p>
+      <div class="planner" hidden>
+        <div class="chart" role="group" aria-label="Tooth chart, FDI numbering">
+          <p>Upper</p>
+          <div class="jaw" data-jaw="upper"></div>
+          <div class="jaw" data-jaw="lower"></div>
+          <p>Lower</p>
+        </div>
+        <fieldset class="options"><legend>Restoration</legend><label><input type="radio" name="plan-type" value="Zirconia crown or bridge" checked><span>Zirconia</span></label><label><input type="radio" name="plan-type" value="E.max restoration"><span>E.max</span></label><label><input type="radio" name="plan-type" value="PFM"><span>PFM</span></label><label><input type="radio" name="plan-type" value="Implant restoration"><span>Implant</span></label><label><input type="radio" name="plan-type" value="Denture"><span>Denture</span></label></fieldset>
+        <fieldset class="options shades"><legend>Shade (screen colours are only indicative)</legend><label><input type="radio" name="plan-shade" value="A1"><span><i style="background:#f3ead7"></i>A1</span></label><label><input type="radio" name="plan-shade" value="A2" checked><span><i style="background:#eddfc0"></i>A2</span></label><label><input type="radio" name="plan-shade" value="A3"><span><i style="background:#e4d0a8"></i>A3</span></label><label><input type="radio" name="plan-shade" value="B1"><span><i style="background:#f4eedd"></i>B1</span></label><label><input type="radio" name="plan-shade" value="B2"><span><i style="background:#ece0bd"></i>B2</span></label><label><input type="radio" name="plan-shade" value="C2"><span><i style="background:#d9cfb4"></i>C2</span></label></fieldset>
+        <div class="result">
+          <p id="summary" aria-live="polite"></p>
+          <button type="button" class="btn btn-ghost" id="clear-plan">Clear</button>
+          <button type="button" class="btn" id="use-plan">Add to quote form</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="design">
+    <div class="container split">
+      <header class="head left">
+        <p class="eyebrow">Digital design</p>
+        <h2>From design mesh to finished crown</h2>
+        <p>Drag the slider to move between the CAD design view and the finished surface. This is an illustration, not a patient case.</p>
+      </header>
+      <div class="compare">
+        <div class="compare-stage">
+          <svg viewBox="0 0 360 380" role="img" aria-label="Illustration comparing a digital design mesh with a finished crown">
+            <defs>
+              <path id="crown-shape" d="M180 70c-34-30-72-44-112-30-50 17-62 70-48 122 10 38 30 56 38 96 8 42 16 80 46 80 40 0 30-100 76-100s36 100 76 100c30 0 38-38 46-80 8-40 28-58 38-96 14-52 2-105-48-122-40-14-78 0-112 30Z"/>
+              <clipPath id="crown-clip"><use href="#crown-shape"/></clipPath>
+              <linearGradient id="enamel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#f3ead7"/><stop offset="1" stop-color="#cfc19c"/></linearGradient>
+            </defs>
+            <g class="final">
+              <use href="#crown-shape" fill="url(#enamel)"/>
+              <path d="M70 90c16-24 46-30 74-14" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+            </g>
+            <g class="mesh">
+              <rect width="360" height="380" fill="#0b3b3c"/>
+              <use href="#crown-shape" fill="#0e7490" fill-opacity=".35" stroke="#5eead4" stroke-width="2"/>
+              <g clip-path="url(#crown-clip)" fill="none" stroke="#5eead4" stroke-width="1.2">
+                <path d="M0 80l70-45 60 50 50-20 60-35 55 55 65-15M0 160l55-40 75 45 50-35 60 45 50-55 70 40M0 240l80-40 50 55 55-50 60 45 45-55 70 45M30 330l60-50 50 40 90-55 50 60 60-30"/>
+                <path d="M70 35l-15 85 75 45-50 35 10 80M130 85v80l55 40-45 115M180 65v65l5 75 45 60M240 30l0 140 5 80 35 75M295 85l-5 45 0 125-10 70M180 130l50-45M55 120l75-35M240 170l55-40"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <label for="reveal-range">Design &harr; Finished</label>
+        <input type="range" id="reveal-range" min="0" max="100" value="50">
       </div>
     </div>
   </section>
@@ -283,9 +352,6 @@
   </div>
 </footer>
 
-<script>
-  // Close the mobile menu after choosing a link
-  document.querySelectorAll('.links a').forEach(a => a.addEventListener('click', () => document.getElementById('menu').checked = false));
-</script>
+<script src="script.js"></script>
 </body>
 </html>

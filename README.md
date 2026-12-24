@@ -1,6 +1,6 @@
 # Meixiao Dental: landing page
 
-Static HTML and CSS. Open `index.html` in a browser; there is no build step.
+Static HTML, CSS and a small script (`script.js`). Open `index.html` in a browser; there is no build step.
 
 ## Before publishing
 
