@@ -2,90 +2,138 @@
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.classList.add('js');
 
-  // Close the mobile menu after choosing a link
-  $$('.links a').forEach(a => a.addEventListener('click', () => { $('#menu').checked = false; }));
+  // Mobile menu
+  const header = $('.header');
+  const menuBtn = $('.menu-btn');
+  const setMenu = open => {
+    header.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+    $$('main, footer, .dock').forEach(el => { el.inert = open; });
+  };
+  menuBtn.addEventListener('click', () => setMenu(!header.classList.contains('open')));
+  $$('.links a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && header.classList.contains('open')) { setMenu(false); menuBtn.focus(); } });
+  matchMedia('(min-width: 1081px)').addEventListener('change', () => setMenu(false));
 
-  // Scroll progress bar and process line
-  const bar = $('.progress');
-  const steps = $('.steps');
+  // Header shadow and the mobile action bar
+  const dock = $('.dock');
   const onScroll = () => {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-    const r = steps.getBoundingClientRect();
-    const done = Math.min(1, Math.max(0, (innerHeight * .85 - r.top) / (innerHeight * .45)));
-    $$('li', steps).forEach((li, i) => li.classList.toggle('lit', done > i / 4));
+    header.classList.toggle('stuck', scrollY > 8);
+    const quote = $('#quote').getBoundingClientRect();
+    dock.classList.toggle('show', scrollY > innerHeight * .7 && quote.top > innerHeight * .6);
   };
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // Reveal blocks as they scroll into view
+  // Hero lens: the design view follows the pointer across the crown
+  const lens = $('[data-lens]');
+  const aim = e => {
+    const r = lens.getBoundingClientRect();
+    lens.style.setProperty('--x', `${(e.clientX - r.left) / r.width * 100}%`);
+    lens.style.setProperty('--y', `${(e.clientY - r.top) / r.height * 100}%`);
+  };
+  lens.addEventListener('pointermove', aim);
+  lens.addEventListener('pointerdown', aim);
+  const heroCad = $('#hero-cad');
+  heroCad.addEventListener('click', () => {
+    const on = lens.classList.toggle('full');
+    heroCad.setAttribute('aria-pressed', on);
+    heroCad.textContent = on ? 'Show finished crown' : 'Show full design view';
+  });
+
+  // Gallery: design view on demand, and "Request this" fills the form
+  $$('.flip').forEach(b => b.addEventListener('click', () => {
+    b.setAttribute('aria-pressed', b.closest('.piece').classList.toggle('show-cad'));
+  }));
+  $$('[data-service]').forEach(a => a.addEventListener('click', () => { $('.form').elements.Service.value = a.dataset.service; }));
+
+  // Comparison slider and its subjects
+  const compare = $('.compare');
+  const range = $('#reveal-range');
+  range.addEventListener('input', () => compare.style.setProperty('--split', `${range.value}%`));
+  $$('[data-compare]').forEach(b => b.addEventListener('click', () => {
+    const name = b.dataset.compare;
+    $('#cmp-solid').src = `assets/img/${name}.webp`;
+    $('#cmp-cad').src = `assets/img/${name}-cad.webp`;
+    $$('[data-compare]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  }));
+
+  // Production journey: the picture follows the step being read
+  const shots = $$('.journey-stage img');
+  const steps = $$('.steps li');
+  if ('IntersectionObserver' in window) {
+    const reading = new IntersectionObserver(entries => entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const n = Number(e.target.dataset.step);
+      shots.forEach((img, i) => img.classList.toggle('on', i === n));
+      steps.forEach((li, i) => li.classList.toggle('on', i <= n));
+    }), { rootMargin: '-45% 0px -45% 0px' });
+    steps.forEach(li => reading.observe(li));
+  }
+
+  // Material tabs, with arrow-key support
+  const tabs = $$('[role="tab"]');
+  const pick = tab => tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    $(`#${t.getAttribute('aria-controls')}`).hidden = !on;
+  });
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => pick(t));
+    t.addEventListener('keydown', e => {
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const next = tabs[(to + tabs.length) % tabs.length];
+      pick(next);
+      next.focus();
+    });
+  });
+  pick(tabs[0]);
+
+  // Quote form feedback. The browser still submits it to the visitor's email app.
+  const quoteForm = $('.form');
+  quoteForm.addEventListener('invalid', e => {
+    const field = e.target;
+    field.setAttribute('aria-invalid', 'true');
+    const label = field.closest('label');
+    let msg = $('.error', label);
+    if (!msg) { msg = document.createElement('span'); msg.className = 'error'; label.append(msg); }
+    msg.textContent = field.validity.typeMismatch ? 'Enter a valid email address.' : 'This field is required.';
+  }, true);
+  quoteForm.addEventListener('input', e => {
+    if (!e.target.validity.valid) return;
+    e.target.removeAttribute('aria-invalid');
+    $('.error', e.target.closest('label'))?.remove();
+  });
+  quoteForm.addEventListener('submit', () => { $('.status').hidden = false; });
+  $('#copy').addEventListener('click', async e => {
+    const text = [...new FormData(quoteForm)].map(([k, v]) => `${k}: ${v}`).join('\n');
+    try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; }
+    catch { e.target.textContent = 'Copy is not available in this browser'; }
+  });
+
+  // Gentle reveal as sections arrive
   if (!calm && 'IntersectionObserver' in window) {
     const seen = new IntersectionObserver(entries => entries.forEach(e => {
       if (!e.isIntersecting) return;
       e.target.classList.add('in');
       seen.unobserve(e.target);
-    }), { threshold: .12 });
-    $$('.head, .card, .path, .steps li, .panel, .compare, .planner, .form, details, .proof li').forEach(el => {
-      el.style.setProperty('--delay', `${[...el.parentElement.children].indexOf(el) % 4 * 90}ms`);
+    }), { threshold: .08 });
+    $$('.head, .piece, .audience > *, .explorer, .ledger li, .faqs, .form, .app, .compare, .statement, .index').forEach(el => {
       el.classList.add('reveal');
-      // Drop the classes afterwards so hover effects keep their own timing
       el.addEventListener('animationend', ev => { if (ev.target === el) el.classList.remove('reveal', 'in'); });
       seen.observe(el);
     });
   }
 
-  // Light that follows the pointer on cards
-  $$('.card, .path').forEach(card => card.addEventListener('pointermove', e => {
-    const r = card.getBoundingClientRect();
-    card.style.setProperty('--x', `${e.clientX - r.left}px`);
-    card.style.setProperty('--y', `${e.clientY - r.top}px`);
-  }));
-
-  // Headline word and case ticket: each runs once, then rests
-  const word = $('.swap');
-  const track = $$('.track li');
-  if (!calm) {
-    const words = ['crowns', 'bridges', 'implant work', 'dentures', 'restorations'];
-    word.textContent = words[0];
-    words.slice(1).forEach((w, i) => setTimeout(() => {
-      word.textContent = w;
-      word.classList.remove('flip');
-      void word.offsetWidth; // restart the animation
-      word.classList.add('flip');
-    }, (i + 1) * 1100));
-
-    const stage = n => track.forEach((li, i) => { li.className = i < n ? 'done' : i === n ? 'now' : ''; });
-    stage(0);
-    [1, 2, 3, 4].forEach(n => setTimeout(() => stage(n), n * 1400));
-  }
-
-  // The design window leans gently towards a mouse pointer
-  const studio = $('.studio');
-  if (!calm && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    const lean = (x, y) => { studio.style.setProperty('--ry', `${x * 7}deg`); studio.style.setProperty('--rx', `${y * -5}deg`); };
-    $('.hero').addEventListener('pointermove', e => {
-      const r = studio.getBoundingClientRect();
-      const clamp = v => Math.max(-1, Math.min(1, v));
-      lean(clamp((e.clientX - r.left - r.width / 2) / r.width), clamp((e.clientY - r.top - r.height / 2) / r.height));
-    });
-    $('.hero').addEventListener('pointerleave', () => lean(0, 0));
-  }
-
-  // Pause button for the moving strip
-  const pause = $('.pause');
-  pause.addEventListener('click', () => {
-    const paused = $('.marquee').classList.toggle('paused');
-    pause.setAttribute('aria-pressed', paused);
-    pause.textContent = paused ? 'Play' : 'Pause';
-  });
-
-  // Design / finished comparison slider
-  const range = $('#reveal-range');
-  range.addEventListener('input', () => $('.compare-stage').style.setProperty('--split', `${range.value}%`));
-
   // Case builder
   const planner = $('.planner');
+  const app = $('.app');
   const mouth = $('.mouth');
   const picked = new Set();
   const teeth = new Map();
@@ -182,7 +230,7 @@
     $('#quote').scrollIntoView();
     form.elements.Name.focus({ preventScroll: true });
   });
-  planner.hidden = false;
+  app.hidden = false;
   $('.planner-off').remove();
   summarise();
 })();

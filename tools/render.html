@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Restoration renderer</title>
+<!-- Draws the site's illustrative 3D restorations. Run with: python tools/render.py -->
+<body>
+<script>
+const FRAG = `#version 300 es
+precision highp float;
+uniform int uScene, uCad;
+uniform vec2 uRes;
+uniform vec3 uCam;   // yaw, pitch, distance
+uniform float uFloor, uLook;
+out vec4 frag;
+
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float smax(float a,float b,float k){return -smin(-a,-b,k);}
+float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float cap(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
+float cyl(vec3 p,float r,float h,float k){vec2 d=abs(vec2(length(p.xz),p.y))-vec2(r,h)+k;return min(max(d.x,d.y),0.)+length(max(d,0.))-k;}
+vec2 U(vec2 a,vec2 b){return a.x<b.x?a:b;}
+
+float molar(vec3 p){
+  vec3 q=p;
+  float waist=1.-.2*smoothstep(.15,-.6,p.y);
+  q.xz/=waist;
+  float d=box(q,vec3(.66,.52,.57),.36)*waist;
+  for(int i=0;i<4;i++){
+    vec3 c=vec3((i<2?-.31:.31),.4,((i==0||i==2)?-.26:.27));
+    d=smin(d,length((p-c)*vec3(1.,1.12,1.))-.27,.11);
+  }
+  float g=cap(p,vec3(-.42,.73,.02),vec3(.42,.73,-.01),.035);
+  g=min(g,cap(p,vec3(.02,.73,-.4),vec3(-.01,.73,.4),.03));
+  g=min(g,length(p-vec3(0.,.73,0.))-.09);
+  d=smax(d,-g,.13);
+  float edge=-.6+.07*cos(atan(p.z,p.x)*2.);
+  return smax(d,edge-p.y,.05);
+}
+float incisor(vec3 p){
+  float t=clamp((p.y+.8)/1.6,0.,1.);
+  float w=mix(.3,.56,smoothstep(0.,.85,t));
+  float th=mix(.34,.1,t);
+  vec3 q=p; q.z-=.16*(1.-(t-.45)*(t-.45)*3.);
+  float d=box(q,vec3(w,.82,th),min(th,.2)+.02);
+  d-=.006*sin(p.x*17.)*smoothstep(.1,.8,t);
+  return d*.8;
+}
+
+// Position on the dental arch: nearest angle of a half ellipse facing the camera
+float archAngle(vec3 p){float a=atan(p.z/1.2,p.x/1.05);if(a<0.)a=p.x<0.?3.14159:0.;return clamp(a,.06,3.08);}
+vec3 archPoint(float a,float y){return vec3(1.05*cos(a),y,1.2*sin(a)-.55);}
+
+vec2 denture(vec3 p){
+  vec3 q=p+vec3(0.,0.,.55);
+  float a=archAngle(q);
+  vec3 c=archPoint(a,0.);
+  float gum=length((p-c-vec3(0.,-.17,0.))*vec3(1.,1.15,1.))-.22;
+  gum-=.012*sin(a*44.);
+  vec2 r=vec2(gum*.85,3.);
+  for(int i=0;i<12;i++){
+    float t=.2+float(i)*.249;
+    vec3 o=archPoint(t,.12);
+    vec3 tan=normalize(vec3(-1.05*sin(t),0.,1.2*cos(t)));
+    vec3 d=p-o;
+    vec3 l=vec3(dot(d,tan),d.y,dot(d,vec3(-tan.z,0.,tan.x)));
+    float back=abs(float(i)-5.5)/5.5;
+    float tooth=box(l,vec3(mix(.105,.15,back),mix(.23,.16,back),mix(.075,.15,back)),.07);
+    r=U(r,vec2(tooth,1.));
+  }
+  return r;
+}
+
+float framework(vec3 p){
+  vec3 q=p+vec3(0.,0.,.55);
+  float a=archAngle(q);
+  float d=length(p-archPoint(a,0.))-.075;
+  d=smin(d,cap(p,archPoint(.6,0.),archPoint(2.54,0.),.075),.14);
+  // open lattice saddles
+  for(int i=0;i<2;i++){
+    float t=i==0?.55:2.59;
+    vec3 o=archPoint(t,-.02);
+    vec3 tan=normalize(vec3(-1.05*sin(t),0.,1.2*cos(t)));
+    vec3 v=p-o;
+    vec3 l=vec3(dot(v,tan),v.y,dot(v,vec3(-tan.z,0.,tan.x)));
+    float plate=box(l,vec3(.42,.035,.2),.03);
+    vec2 h=mod(l.xz+.07,.14)-.07;
+    plate=max(plate,.043-length(h));
+    d=smin(d,plate,.03);
+  }
+  for(int i=0;i<4;i++){
+    float t=i==0?.1:i==1?.95:i==2?2.19:3.04;
+    vec3 o=archPoint(t,.12);
+    vec3 tan=normalize(vec3(-1.05*sin(t),0.,1.2*cos(t)));
+    vec3 v=p-o;
+    vec3 l=vec3(dot(v,tan),v.y,dot(v,vec3(-tan.z,0.,tan.x)));
+    float ring=length(vec2(length(l.yz)-.17,l.x))-.042;
+    d=smin(d,max(ring,-l.y-.12),.05);
+  }
+  return d;
+}
+
+vec2 map(vec3 p){
+  if(uScene==0) return vec2(molar(p),1.);
+  if(uScene==1){
+    float d=molar((p-vec3(-.98,0.,0.))/.86)*.86;
+    d=smin(d,molar((p-vec3(0.,.02,.1))/.8)*.8,.09);
+    d=smin(d,molar((p-vec3(.98,0.,0.))/.86)*.86,.09);
+    return vec2(d,1.);
+  }
+  if(uScene==2){
+    vec3 s=p-vec3(0.,-.82,0.);
+    float taper=.3-.1*smoothstep(.1,-.55,s.y);
+    float th=.035*sin(s.y*46.-atan(s.z,s.x));
+    float screw=cyl(s,taper+th,.52,.08)*.6;
+    vec3 n=s; screw=max(screw,-box(n-vec3(0.,-.55,0.),vec3(.045,.2,.4),.01));
+    float collar=cyl(p-vec3(0.,-.22,0.),.34,.09,.05);
+    float h=clamp((p.y+.14)/.52,0.,1.);
+    float post=cyl(p-vec3(0.,.1,0.),.24-.09*h,.24,.05)*.9;
+    vec2 r=vec2(min(min(screw,collar),post),2.);
+    return U(r,vec2(molar((p-vec3(0.,1.12,0.))/.72)*.72,1.));
+  }
+  if(uScene==3){
+    float d=abs(incisor(p))-.028;
+    d=max(d,(.14*(1.-p.y*p.y*.3)-p.x*p.x*.35)-p.z);
+    return vec2(d*.85,5.);
+  }
+  if(uScene==4){
+    float c=molar(p);
+    float cut=box(p-vec3(.72,.34,.72),vec3(.72,.86,.72),.04);
+    vec2 porcelain=vec2(max(c,-cut),1.);
+    porcelain.x=max(porcelain.x,-(p.y+.34));
+    float coping=max(c+.1,-(p.y+.62));
+    float collar=max(molar(p*.99)*1.01,p.y+.33);
+    return U(porcelain,vec2(min(coping,collar),2.));
+  }
+  if(uScene==5){
+    vec2 r=denture(p);
+    if(r.y>2.) r.y=3.;
+    return r;
+  }
+  if(uScene==6) return vec2(framework(p)*.9,2.);
+  if(uScene==7) return vec2(framework(p)*.9-.014,4.);
+  if(uScene==8){
+    float disc=cyl(p,1.3,.2,.05);
+    float holes=9.,units=9.;
+    for(int i=0;i<7;i++){
+      float a=float(i)*1.0472;
+      vec3 c=i==6?vec3(0.):vec3(.78*cos(a),0.,.78*sin(a));
+      holes=min(holes,cyl(p-c,.32,.5,.02));
+      units=min(units,molar((p-c-vec3(0.,.04,0.))/.27)*.27);
+      units=min(units,cap(p,c,c+vec3(.34*cos(a+.5),0.,.34*sin(a+.5)),.035));
+    }
+    disc=max(disc,-holes);
+    disc=max(disc,-(abs(length(p.xz)-1.2)-.025)+0.*p.y);
+    return U(vec2(disc,7.),vec2(units,1.));
+  }
+  // lithium disilicate block on its holder
+  float blk=box(p-vec3(0.,.22,0.),vec3(.55,.66,.48),.07);
+  float stem=cyl(p-vec3(0.,-.62,0.),.2,.2,.03);
+  float base=cyl(p-vec3(0.,-.9,0.),.36,.1,.04);
+  float neck=cyl(p-vec3(0.,-.47,0.),.34,.05,.02);
+  return U(vec2(blk,6.),vec2(min(min(stem,base),neck),2.));
+}
+
+vec3 normal(vec3 p){
+  vec2 e=vec2(.0016,-.0016);
+  return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);
+}
+float shadow(vec3 o,vec3 l,float k){
+  float r=1.,t=.03;
+  for(int i=0;i<56;i++){
+    float h=map(o+l*t).x;
+    r=min(r,k*h/t);
+    t+=clamp(h,.02,.18);
+    if(r<.002||t>5.) break;
+  }
+  return clamp(r,0.,1.);
+}
+float ao(vec3 p,vec3 n){
+  float o=0.,s=1.;
+  for(int i=1;i<=5;i++){float h=.035*float(i);o+=(h-map(p+n*h).x)*s;s*=.75;}
+  return clamp(1.-2.2*o,0.,1.);
+}
+vec3 env(vec3 r){
+  vec3 c=mix(vec3(.16,.17,.2),vec3(.72,.76,.82),smoothstep(-.5,.7,r.y));
+  c+=vec3(1.4)*smoothstep(.86,.98,dot(r,normalize(vec3(-.7,.5,.5))));
+  c+=vec3(.9,.93,1.)*smoothstep(.9,.99,dot(r,normalize(vec3(.85,.15,.35))));
+  c+=vec3(.5)*smoothstep(.12,.0,abs(r.y-.32))*smoothstep(-.2,.6,r.x);
+  return c;
+}
+float grid(vec3 p,vec3 n){
+  vec3 a=abs(n);
+  vec2 q=a.y>a.x&&a.y>a.z?p.xz:a.x>a.z?p.zy:p.xy;
+  q*=9.5;
+  q+=.18*vec2(sin(q.y*1.7),sin(q.x*1.3));
+  float u=q.x-q.y*.577,v=q.y*1.155,w=u+v;
+  float m=min(min(abs(fract(u)-.5),abs(fract(v)-.5)),abs(fract(w)-.5));
+  return smoothstep(.43,.49,.5-m);
+}
+
+void main(){
+  vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;
+  float cy=cos(uCam.x),sy=sin(uCam.x),cp=cos(uCam.y),sp=sin(uCam.y);
+  vec3 ta=vec3(0.,uLook,0.);
+  vec3 ro=ta+uCam.z*vec3(sy*cp,sp,cy*cp);
+  vec3 f=normalize(ta-ro),r=normalize(cross(f,vec3(0.,1.,0.))),u=cross(r,f);
+  vec3 rd=normalize(uv.x*r+uv.y*u+4.2*f);
+  float t=1.;float id=0.;bool hit=false;
+  for(int i=0;i<260;i++){
+    vec2 h=map(ro+rd*t);
+    if(h.x<.0006*t*.3){hit=true;id=h.y;break;}
+    t+=h.x*.75;
+    if(t>16.) break;
+  }
+  vec3 key=normalize(vec3(-.55,.85,.55));
+  if(!hit){
+    if(rd.y<0.){
+      float tf=(uFloor-ro.y)/rd.y;
+      vec3 p=ro+rd*tf;
+      float s=1.-shadow(p,normalize(vec3(-.25,1.,.2)),3.5);
+      float c=clamp(1.-map(p).x*1.3,0.,1.);
+      float a=(s*.3+c*c*.22)*smoothstep(3.2,1.2,length(p.xz));
+      frag=vec4(vec3(.03,.05,.09)*a,a);
+      return;
+    }
+    frag=vec4(0.);return;
+  }
+  vec3 p=ro+rd*t,n=normal(p),v=-rd,rf=reflect(rd,n);
+  float occ=ao(p,n),sh=mix(.45,1.,shadow(p+n*.004,key,7.));
+  float dif=clamp((dot(n,key)+.35)/1.35,0.,1.)*sh;
+  float fill=clamp(dot(n,normalize(vec3(.8,.2,.4))),0.,1.);
+  float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
+  float spec=pow(clamp(dot(rf,key),0.,1.),48.)*sh;
+  float sky=.5+.5*n.y;
+  vec3 col;
+  if(uCad==1){
+    vec3 base=vec3(.16,.27,.39);
+    col=base*(.45*sky+.8*dif)*occ+vec3(.35,.55,.75)*rim*.6+spec*.25;
+    col=mix(col,vec3(.66,.8,.92),grid(p,n)*.75);
+  } else if(id==2.){
+    vec3 e=env(rf);
+    col=vec3(.72,.74,.78)*e*(.35+.65*occ)*(.7+.3*sh)+spec*.6;
+  } else {
+    vec3 base=vec3(.9,.855,.75); float gloss=.55,ss=.1;
+    if(id==3.){base=vec3(.66,.25,.27);gloss=.5;ss=.14;}
+    if(id==4.){base=vec3(.66,.52,.34);gloss=.18;ss=.04;}
+    if(id==5.){base=vec3(.93,.88,.76);gloss=.8;ss=.22;}
+    if(id==6.){base=vec3(.46,.55,.66);gloss=.6;ss=.12;}
+    if(id==7.){base=vec3(.88,.875,.85);gloss=.14;ss=.03;}
+    if(id==1.) base=mix(base,vec3(.84,.72,.53),smoothstep(.15,-.65,p.y)*(uScene==5?0.:.8));
+    vec3 light=vec3(.34,.37,.45)*sky+vec3(1.02,.97,.9)*dif*.82+vec3(.22,.25,.32)*fill;
+    col=base*light*(.45+.55*occ);
+    col+=base*vec3(1.,.82,.62)*ss*rim*1.4;
+    col+=spec*gloss*.7+env(rf)*(.02+.16*rim)*gloss;
+  }
+  col=col/(1.+col*.12)*1.08;
+  frag=vec4(pow(clamp(col,0.,1.),vec3(1./1.18)),1.);
+}`;
+
+// name: [scene, size, yaw, pitch, distance, floor, lookAt]
+const SHOTS = {
+  crown:     [0, 1100, .5, .38, 5.7, -.82, .08],
+  bridge:    [1, 900, .28, .48, 7.7, -.8, 0],
+  implant:   [2, 900, .45, .2, 10.2, -1.5, .1],
+  emax:      [3, 900, -.55, .14, 6.6, -1.05, 0],
+  pfm:       [4, 900, .72, .42, 6, -.82, .05],
+  denture:   [5, 900, .0, .72, 8.4, -.55, 0],
+  framework: [6, 900, .3, .85, 8.2, -.45, 0],
+  peek:      [7, 900, -.38, .8, 8.2, -.45, 0],
+  disc:      [8, 900, .3, .78, 9.2, -.42, 0],
+  block:     [9, 900, .6, .3, 7.8, -1.02, 0]
+};
+
+const SS = 2; // supersampling
+const gl = document.createElement('canvas').getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true });
+function shader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function run() {
+  const only = location.hash.slice(1).split(',').filter(Boolean);
+  const prog = gl.createProgram();
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, `#version 300 es
+    void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0.,1.);}`));
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const u = n => gl.getUniformLocation(prog, n);
+  for (const [name, [scene, size, yaw, pitch, dist, floor, look]] of Object.entries(SHOTS)) {
+    if (only.length && !only.includes(name)) continue;
+    for (const cad of [0, 1]) {
+      const px = size * SS;
+      gl.canvas.width = gl.canvas.height = px;
+      gl.viewport(0, 0, px, px);
+      gl.uniform1i(u('uScene'), scene); gl.uniform1i(u('uCad'), cad);
+      gl.uniform2f(u('uRes'), px, px); gl.uniform3f(u('uCam'), yaw, pitch, dist);
+      gl.uniform1f(u('uFloor'), floor); gl.uniform1f(u('uLook'), look);
+      gl.enable(gl.SCISSOR_TEST);
+      const tile = 256, pixel = new Uint8Array(4);
+      for (let y = 0; y < px; y += tile) for (let x = 0; x < px; x += tile) {
+        gl.scissor(x, y, tile, tile);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); // keep each GPU job short
+      }
+      const out = document.createElement('canvas');
+      out.width = out.height = size;
+      const c = out.getContext('2d');
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(gl.canvas, 0, 0, size, size);
+      const pre = document.createElement('pre');
+      pre.textContent = `IMG ${name}${cad ? '-cad' : ''} ${out.toDataURL('image/webp', .88)}`;
+      document.body.append(pre);
+    }
+  }
+}
+try { run(); } catch (e) { document.body.textContent = 'ERROR ' + e.message; }
+</script>

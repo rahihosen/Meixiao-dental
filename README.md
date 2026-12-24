@@ -1,11 +1,14 @@
-# Meixiao Dental: landing page
+# Meixiao Dental: website
 
-Static HTML, CSS and a small script (`script.js`). Open `index.html` in a browser; there is no build step.
+Static HTML, CSS and JavaScript with no build step. Open `index.html` in a browser.
 
-## Before publishing
+- `assets/img/` holds original 3D illustrations of restorations (finished and design views).
+- `python tools/render.py` redraws them from `tools/render.html` (needs Edge or Chrome).
 
-- [ ] Replace the example email, phone/WhatsApp, address and working hours in `index.html` (under the `EXAMPLE contact details` comment).
-- [ ] Replace `info@example.com` in the form. A `mailto:` form depends on the visitor's email app, so connect a form service or backend for real campaigns.
-- [ ] Confirm the lab really offers each service, material, file format, quality check, white-label packaging, tracked shipping and single-case trials described on the page.
-- [ ] Replace the illustration and add real lab and case photos (with permission).
-- [ ] Add certifications, years of experience and client testimonials only if they can be backed by documents.
+## Before launch
+
+- [ ] Replace the example email, phone, address and hours in `index.html` (quote section, footer and form `action`).
+- [ ] Connect the quote form to a form service or backend. It currently opens the visitor's email app.
+- [ ] Confirm every service, material, quality check, unbranded packaging, tracked shipping and single-case offer with the laboratory.
+- [ ] Add real laboratory and case photographs when available (with permission).
+- [ ] If the site moves to its own domain, update the canonical URL, social image URL, structured data and `sitemap.xml`.
