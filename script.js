@@ -746,6 +746,46 @@
     });
   }
 
+  // Videos: nothing loads until play is pressed, and only one plays at a time
+  const stopClips = () => $$('.clip-live').forEach(el => { el.previousElementSibling.hidden = false; el.remove(); });
+  $$('a.clip-play').forEach(a => a.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; // opens in a new tab as usual
+    e.preventDefault();
+    stopClips();
+    const { youtube, captions, title } = a.dataset;
+    const live = document.createElement(youtube ? 'iframe' : 'video');
+    live.className = 'clip-live';
+    live.title = title;
+    if (youtube) {
+      live.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      live.allowFullscreen = true;
+      live.referrerPolicy = 'strict-origin-when-cross-origin';
+      live.src = `https://www.youtube-nocookie.com/embed/${youtube}?autoplay=1&rel=0&playsinline=1`;
+    } else {
+      Object.assign(live, { controls: true, autoplay: true, playsInline: true, src: a.getAttribute('href') });
+      if (captions) live.append(Object.assign(document.createElement('track'), { kind: 'captions', srclang: 'en', label: 'English', src: captions, default: true }));
+      live.addEventListener('error', () => {
+        stopClips();
+        if ($('.clip-error', a.parentElement)) return;
+        a.after(Object.assign(document.createElement('p'), { className: 'clip-error', role: 'alert', textContent: 'This video could not be loaded. Please try again later.' }));
+      });
+    }
+    $('.clip-error', a.parentElement)?.remove();
+    a.after(live);
+    a.hidden = true;
+    live.focus();
+  }));
+  const chapters = $$('[name="chapter"]');
+  // the list sits under the video on small screens, so bring the video back into view
+  chapters.forEach(i => i.addEventListener('change', () => {
+    const view = $('.film-view');
+    if (innerWidth <= 1080 && view.getBoundingClientRect().top < 0) view.scrollIntoView({ behavior: calm ? 'instant' : 'smooth' });
+  }));
+  if (chapters.length) onChoice(chapters, now => {
+    stopClips();
+    $$('[data-chapter]').forEach(el => { el.hidden = el.dataset.chapter !== now.value; });
+  });
+
   // Prescription form
   $('[data-print]')?.addEventListener('click', () => print());
 

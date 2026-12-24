@@ -4,6 +4,10 @@ Usage: python tools/pages.py
 
 The header, footer, contact details and quote form are copied from index.html,
 so change them there and run this again. The text of each page is below.
+
+Videos are listed in tools/videos.json. A video is shown once it has a "youtube" id or a
+"file" (such as assets/video/milling.mp4). Until the first one is ready, our-work.html is a
+filming plan that is kept out of the menu, the sitemap and search results.
 """
 import datetime
 import html
@@ -18,6 +22,17 @@ SITE = "https://rahihosen.github.io/Meixiao-dental/"
 ARROW = '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg>'
 
 home = (ROOT / "index.html").read_text(encoding="utf-8")
+VIDEOS = json.loads((ROOT / "tools/videos.json").read_text(encoding="utf-8"))
+READY_VIDEOS = [v for v in VIDEOS if v.get("youtube") or v.get("file")]
+
+# the landing page menu and footer link to the videos only when there is something to watch
+WORK_LINK = '<a href="our-work.html">Our work</a>'
+linked = home.replace(WORK_LINK, "")
+if READY_VIDEOS:
+    linked = linked.replace('<a href="send-a-case.html">Send a case</a>', WORK_LINK + '<a href="send-a-case.html">Send a case</a>')
+if linked != home:
+    home = linked
+    (ROOT / "index.html").write_text(home, encoding="utf-8")
 
 
 def part(pattern):
@@ -434,6 +449,37 @@ def pills(name, legend, options, checked):
     return f'<fieldset class="pills"><legend>{legend}</legend>' + "".join(f'<label><input type="radio" name="{name}" value="{v}"{" checked" if v == checked else ""}><span>{esc(t)}</span></label>' for v, t in options) + "</fieldset>"
 
 
+def seconds(length):
+    minutes, secs = length.split(":")
+    return int(minutes) * 60 + int(secs)
+
+
+def clip(v, level=3, link=True):
+    """A video card. Nothing loads from YouTube until play is pressed."""
+    art = box_drawing() if v["art"] == "box" else f'<img src="assets/img/{v["art"]}.webp" alt="" width="900" height="900" loading="lazy" decoding="async">'
+    if v.get("poster"):
+        art = f'<img class="photo" src="{v["poster"]}" alt="" loading="lazy" decoding="async">'
+    title, shape = esc(v["title"]), " upright" if v.get("upright") else ""
+    time = f'<span class="time">{v["length"]}</span>'
+    more = f'<a class="more" href="{v["restoration"]}.html">About this restoration {ARROW}</a>' if link and v.get("restoration") else ""
+    if v in READY_VIDEOS:
+        href = f'https://www.youtube.com/watch?v={v["youtube"]}' if v.get("youtube") else v["file"]
+        data = f' data-youtube="{v["youtube"]}"' if v.get("youtube") else f' data-captions="{v.get("captions", "")}"'
+        screen = f'<a class="clip-play" href="{href}"{data} data-title="{title}" aria-label="Play video: {title}, {seconds(v["length"])} seconds">{art}<span class="play" aria-hidden="true"></span>{time}</a>'
+        film = ""
+    else:
+        screen = f'<div class="clip-play planned">{art}<span class="soon">Video to come</span>{time}</div>'
+        film = '<div class="shots"><p>What to film</p><ul>' + "".join(f"<li>{esc(x)}</li>" for x in v["film"]) + "</ul></div>"
+    return f'<article class="clip{shape}"><div class="screen">{screen}</div><div class="clip-text"><h{level}>{title}</h{level}><p>{esc(v["text"])}</p>{film}{more if v in READY_VIDEOS else ""}</div></article>'
+
+
+def video_data(v):
+    data = {"@type": "VideoObject", "name": v["title"], "description": v["text"], "uploadDate": v["date"], "duration": f"PT{seconds(v['length'])}S",
+            "thumbnailUrl": SITE + (v.get("poster") or f"assets/img/{'crown' if v['art'] == 'box' else v['art']}.webp")}
+    data |= {"embedUrl": f"https://www.youtube-nocookie.com/embed/{v['youtube']}"} if v.get("youtube") else {"contentUrl": SITE + v["file"]}
+    return data
+
+
 pages = []
 
 
@@ -527,6 +573,9 @@ for r in RESTORATIONS:
         <div class="panel"><h3>With an impression</h3>{cast}<a class="more" href="send-a-case.html?type=physical#steps">Steps for impressions {ARROW}</a></div></div>
       <p class="mark"><a class="text-link" href="prescription-form.html">Open the prescription form</a> to fill in, print or save.</p>''', "night")
     body += section(f'<div class="faq-grid">{head("Questions", "Good to know <em>first.</em>")}{faqs(r["faqs"] + [("How long does it take?", "It depends on the restoration, the number of units and shipping distance. We confirm the date with your quote.")])}</div>', "light", "faq")
+    seen = [v for v in READY_VIDEOS if v.get("restoration") == r["slug"]]
+    if seen:
+        body += section(head("On video", "See the <em>finished work.</em>") + '<div class="reel">' + "".join(clip(v, link=False) for v in seen) + "</div>", "night")
     body += section(head("Often sent together", "Related <em>restorations.</em>") + '<div class="gallery">' + "".join(piece(BY_IMAGE[k]) for k in RELATED[r["image"]].split()) + "</div>")
     page(r["slug"], r["title"], r["description"], body, [HOME, ("Restorations", "restorations.html"), (r["name"], None)],
          [{"@type": "Service", "name": r["name"], "description": r["description"], "provider": {"@id": SITE + "#org", "@type": "Organization", "name": "Meixiao Dental", "url": SITE}}], under="restorations")
@@ -684,6 +733,38 @@ body = f'''
   </section>'''
 page("prescription-form", "Dental Lab Prescription Form to Print | Meixiao Dental", "A one-page dental laboratory prescription form. Fill it in on screen, print it or save it as a PDF to send with your case.", body, trail, under="send-a-case")
 
+# ---------------------------------------------------------------- videos
+plan = not READY_VIDEOS
+shown = VIDEOS if plan else READY_VIDEOS
+main_film, process, work = ([v for v in shown if v["group"] == g] for g in ("main", "process", "work"))
+trail = [HOME, ("Our work", None)]
+notice = '<p class="plan-note"><b>Filming plan.</b> This page is not in the menu or in search results yet. Each frame below shows which video goes there and what to film.</p>' if plan else ""
+lead_film = clip(main_film[0], 2) if main_film else ""
+body = f'''
+  <section class="page-hero work-hero">
+    <div class="wrap">
+      {crumbs(trail)}{notice}
+      <div class="{"page-grid" if lead_film else ""}"><div><p class="kicker">Our work</p><h1>Watch how <em>it is made.</em></h1><p class="lead">See how a case moves through the laboratory, and what it looks like when it is finished.</p>
+        <div class="actions">{btn("contact.html", "Request a quote")}{btn("send-a-case.html", "How to send a case", True)}</div></div>
+        <div>{lead_film}</div></div>
+    </div>
+  </section>'''
+if process:
+    choices = "".join(f'''<label><input type="radio" name="chapter" value="{n}"{" checked" if n == 1 else ""}><span><i>{n:02}</i><b>{esc(v["title"])}</b><small>{v["length"]}</small></span></label>''' for n, v in enumerate(process, 1))
+    films = "".join(f'<div data-chapter="{n}">{clip(v)}</div>' for n, v in enumerate(process, 1))
+    body += section(head("How we work", "One case, <em>step by step.</em>", "Choose a step to watch it.") + f'<div class="film"><div class="film-view">{films}</div><fieldset class="chapters"><legend class="sr">Choose a step</legend>{choices}</fieldset></div>', "light", "step-by-step")
+if work:
+    body += section(head("Finished cases", "Look <em>closely.</em>", "Short clips of finished restorations.") + '<div class="reel">' + "".join(clip(v) for v in work) + "</div>", "night", "cases")
+if plan:
+    body += section(head("Before you film", "Simple rules, <em>better videos.</em>") + '<div class="duo"><div class="panel"><h3>Do</h3>' + checks([
+        ("Use a recent phone on a stand", "the camera must not shake"), ("Hold it sideways for the steps", "and upright for finished cases"), ("Light from one side", "a window or one lamp, never a flash"),
+        ("Hold each shot for 10 seconds", "it makes cutting much easier"), ("Clean the bench first", "and wipe the lens"), ("Add short English captions", "many people watch without sound")])
+        + '</div><div class="panel other"><h3>Never show</h3>' + checks([
+        ("Patient names, faces or X-rays", "also on labels and screens"), ("Other customers", "their logos, addresses or paperwork"), ("Staff who have not agreed", "ask each person first"),
+        ("Popular songs", "platforms can mute or remove the video"), ("Promises we cannot prove", "such as perfect fit every time")]) + "</div></div>")
+page("our-work", "Our Work: Videos From the Dental Laboratory | Meixiao Dental", "Watch how crowns, bridges, implant work and frameworks are designed, milled, finished and checked at Meixiao Dental.", body, trail,
+     [video_data(v) for v in READY_VIDEOS if v.get("date")], index=not plan)
+
 # ---------------------------------------------------------------- contact
 trail = [HOME, ("Contact", None)]
 body = f'''
@@ -719,9 +800,10 @@ body = f'''
         <p>This website sets no cookies of its own and has no advertising or analytics trackers. The case builder, the checklist and the prescription form work in your browser, and what you enter there is not saved by us.</p>
         <h2>Other companies involved</h2>
         <p>The website is hosted on GitHub Pages, and its fonts load from Google Fonts. Your browser sends both of them technical details, such as your IP address, to load the page. Their own privacy policies explain how they use this.</p>
+        <!-- videos -->
         <h2>Your choices</h2>
         <p>To ask what we hold about you, or to have it corrected or deleted, use the details on the <a class="text-link" href="contact.html">contact page</a>.</p>
-      </div>''')
+      </div>'''.replace("        <!-- videos -->\n", '        <p>Our videos are hosted by YouTube. Nothing loads from YouTube until you press play. After that, YouTube receives your IP address and may store information on your device.</p>\n' if any(v.get("youtube") for v in VIDEOS) else ""))
 page("privacy", "Privacy | Meixiao Dental", "What the Meixiao Dental website does with the information you enter, and which other companies are involved in showing it.", body, trail)
 
 # ---------------------------------------------------------------- not found
