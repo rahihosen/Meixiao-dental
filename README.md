@@ -4,7 +4,7 @@ Static HTML and CSS. Open `index.html` in a browser; there is no build step.
 
 ## Before publishing
 
-- [ ] Add email, phone/WhatsApp, address and working hours in `index.html` (search for `todo`).
+- [ ] Replace the example email, phone/WhatsApp, address and working hours in `index.html` (under the `EXAMPLE contact details` comment).
 - [ ] Replace `info@example.com` in the form. A `mailto:` form depends on the visitor's email app, so connect a form service or backend for real campaigns.
 - [ ] Confirm the lab really offers each service, material, file format, quality check, white-label packaging, tracked shipping and single-case trials described on the page.
 - [ ] Replace the illustration and add real lab and case photos (with permission).

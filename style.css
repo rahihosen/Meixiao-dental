@@ -116,7 +116,6 @@ details p { color: var(--muted); padding-bottom: 20px; }
 /* Contact */
 .contact dt { color: var(--mint); font-size: .75rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
 .contact dd { margin-bottom: 18px; }
-.todo { display: table; border: 1px dashed #f4c46a; color: #f4c46a; border-radius: 6px; padding: 0 10px; }
 .form { background: #fff; color: var(--ink); border-radius: var(--radius); padding: 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .form label { display: grid; gap: 6px; font-weight: 600; font-size: .88rem; }
 .form input, .form select, .form textarea { width: 100%; font: inherit; font-size: 1rem; color: var(--ink); padding: 12px 14px; border: 1px solid #cfdde2; border-radius: 10px; background: #fbfdfd; }
