@@ -345,6 +345,10 @@ details div p { padding-bottom: 24px; max-width: 34em; font-weight: 300; }
 .facts li { padding-left: 28px; }
 .intro { padding-bottom: clamp(80px, 10vw, 140px); background: radial-gradient(50% 70% at 0 100%, rgba(91, 124, 250, .18), transparent 70%); }
 
+/* the dental arch behind the headline */
+.arch { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.arch canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
 .section { position: relative; }
 .night.section, #process, #faq { background-image: radial-gradient(45% 40% at 92% 0, rgba(91, 124, 250, .2), transparent 70%), radial-gradient(40% 40% at 0 100%, rgba(217, 178, 106, .1), transparent 70%); }
 #design { background: radial-gradient(55% 70% at 75% 50%, rgba(91, 124, 250, .24), transparent 70%), linear-gradient(160deg, #191338, var(--night) 75%); }

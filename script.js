@@ -28,6 +28,223 @@
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
+  // Hero background: a lower arch seen from above, wrapped around the headline.
+  // The tooth being made in the frame is scanned, designed, milled and seated here too.
+  const arch = (() => {
+    const hero = $('.hero');
+    const copy = $('.hero-copy');
+    const [base, live] = $$('.arch canvas');
+    const CASES = [36, 46, 37, 47];
+    // width and depth in millimetres, then cusps as [along, across, height]
+    const KINDS = [
+      [5.3, 6.2, [[-.45, 0, .4], [0, .05, .4], [.45, 0, .4]]],
+      [5.7, 6.4, [[-.45, 0, .4], [0, .05, .4], [.45, 0, .4]]],
+      [6.8, 7.6, [[0, .1, .75]]],
+      [7, 7.8, [[0, .4, .7], [0, -.5, .35]]],
+      [7.1, 8.4, [[0, .42, .65], [-.3, -.5, .4], [.3, -.5, .4]]],
+      [11.2, 10.4, [[-.55, .45, .55], [.05, .5, .55], [.6, .35, .45], [-.45, -.5, .6], [.4, -.5, .6]]],
+      [10.5, 10.2, [[-.45, .47, .6], [.45, .47, .6], [-.45, -.5, .6], [.45, -.5, .6]]],
+      [10, 9.6, [[-.45, .45, .5], [.45, .45, .5], [-.4, -.5, .5], [.4, -.5, .5]]]
+    ];
+    const LEVELS = [.3, .42, .54, .66, .78, .9];
+    const EDGE = 2.7;
+    let teeth = [], marks = [], w = 0, h = 0, ratio = 1, narrow = false, state = [3, 1, 0], painted = 0, fading = 0;
+
+    // contour lines of the chewing surface, one path per height
+    const contours = (a, b, cusps) => {
+      const N = 46, span = 1.06;
+      const at = i => (i / N * 2 - 1) * span;
+      const height = (u, v) => {
+        const r = Math.abs(u) ** EDGE + Math.abs(v) ** EDGE;
+        if (r >= 1) return 1 - r;
+        return .5 * Math.sqrt(1 - r) + cusps.reduce((sum, [x, y, k]) => sum + k * Math.exp(-((u - x) ** 2 + (v - y) ** 2) / .075), 0) * Math.min(1, (1 - r) * 3);
+      };
+      const grid = Array.from({ length: N + 1 }, (_, j) => Array.from({ length: N + 1 }, (_, i) => height(at(i), at(j))));
+      return LEVELS.map(level => {
+        const path = new Path2D();
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+          const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+          const hit = [];
+          c.forEach(([x, y], k) => {
+            const [x2, y2] = c[(k + 1) % 4], p = grid[y][x] - level, q = grid[y2][x2] - level;
+            if (p < 0 !== q < 0) { const t = p / (p - q); hit.push([at(x + (x2 - x) * t) * a, at(y + (y2 - y) * t) * b]); }
+          });
+          for (let k = 0; k + 1 < hit.length; k += 2) { path.moveTo(...hit[k]); path.lineTo(...hit[k + 1]); }
+        }
+        return path;
+      });
+    };
+
+    // the curve the teeth sit on, from the midline outwards
+    const curve = side => {
+      const pts = [];
+      const box = hero.getBoundingClientRect(), c = copy.getBoundingClientRect();
+      narrow = innerWidth <= 1080;
+      if (narrow) {
+        for (let i = 0; i <= 300; i++) {
+          const t = i / 300 * Math.PI / 2;
+          pts.push([w / 2 + side * w * .42 * Math.sin(t) ** .8, 46 + 210 * (1 - Math.cos(t) ** .8)]);
+        }
+        pts.push([w / 2 + side * w * .42, 1600]);
+        return { pts, mm: w * .42 / 27 };
+      }
+      const gap = c.top - box.top, x0 = c.left - box.left - 76, mid = (c.top + c.bottom) / 2 - box.top;
+      const reach = Math.min(400, c.width * .62), half = c.height / 2 + gap * .47;
+      for (let i = 0; i <= 300; i++) {
+        const t = i / 300 * Math.PI / 2;
+        pts.push([x0 + reach * (1 - Math.cos(t) ** .66), mid - side * half * Math.sin(t) ** .66]);
+      }
+      pts.push([x0 + reach + 1200, mid - side * half]);
+      return { pts, mm: Math.max(9, Math.min(15, gap * .8 / 10.4)) };
+    };
+    const along = (pts, d) => {
+      for (let i = 1; i < pts.length; i++) {
+        const [x, y] = pts[i - 1], dx = pts[i][0] - x, dy = pts[i][1] - y, len = Math.hypot(dx, dy);
+        if (d <= len) return { x: x + dx * d / len, y: y + dy * d / len, turn: Math.atan2(dy, dx) };
+        d -= len;
+      }
+    };
+
+    const on = (ctx, t, draw) => {
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(t.turn);
+      ctx.scale(1, t.flip);
+      draw();
+      ctx.restore();
+    };
+    const lines = (ctx, t, colour, alpha, count = 99) => on(ctx, t, () => {
+      ctx.strokeStyle = colour;
+      t.paths.slice(0, count).forEach((p, i) => {
+        ctx.globalAlpha = alpha * (i ? .6 : 1);
+        ctx.lineWidth = i ? 1 : 1.6;
+        ctx.stroke(p);
+      });
+    });
+
+    const build = () => {
+      w = hero.clientWidth; h = hero.clientHeight;
+      ratio = Math.min(devicePixelRatio || 1, 2);
+      [base, live].forEach(c => { c.width = w * ratio; c.height = h * ratio; });
+      teeth = [];
+      [1, -1].forEach(side => {
+        const { pts, mm } = curve(side);
+        let d = 0;
+        KINDS.forEach(([wide, deep, cusps], i) => {
+          const spot = along(pts, (d + wide / 2) * mm);
+          d += wide;
+          const a = wide * mm * .475, b = deep * mm * .5;
+          const outline = new Path2D();
+          for (let k = 0; k <= 72; k++) {
+            const t = k / 36 * Math.PI, c = Math.cos(t), s = Math.sin(t);
+            outline[k ? 'lineTo' : 'moveTo'](a * Math.sign(c) * Math.abs(c) ** (2 / EDGE), b * Math.sign(s) * Math.abs(s) ** (2 / EDGE));
+          }
+          // flip keeps the cheek side of every tooth on the outside of the arch
+          teeth.push({ ...spot, id: (side > 0 ? 30 : 40) + i + 1, order: side * (d - wide / 2), flip: -side, a, b, cusps, outline, paths: [outline, ...contours(a, b, cusps)] });
+        });
+      });
+      const ctx = base.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      teeth.forEach(t => lines(ctx, t, '#9db4ff', narrow ? .13 : .26));
+      paint(...state);
+    };
+
+    const seat = (ctx, t, amount) => on(ctx, t, () => {
+      const g = ctx.createRadialGradient(-t.a * .3, -t.b * .3, 0, 0, 0, Math.max(t.a, t.b) * 1.25);
+      g.addColorStop(0, '#fffaf0'); g.addColorStop(.6, '#e6dcc6'); g.addColorStop(1, '#a8987a');
+      ctx.globalAlpha = amount * (narrow ? .2 : .92);
+      ctx.fillStyle = g;
+      ctx.fill(t.outline);
+      ctx.strokeStyle = '#7d6b48';
+      ctx.lineWidth = 1;
+      ctx.globalAlpha *= .45;
+      t.paths.slice(1).forEach(p => ctx.stroke(p));
+    });
+
+    function paint(step, p, round) {
+      state = [step, p, round];
+      painted = performance.now();
+      if (!teeth.length) return;
+      const ctx = live.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const soft = narrow ? .45 : 1;
+      const find = id => teeth.find(t => t.id === id);
+      CASES.slice(0, round).forEach(id => seat(ctx, find(id), 1));
+      const t = find(CASES[round]);
+
+      if (step === 0) {
+        // the scan passes tooth by tooth from one end of the arch to the other
+        const head = -70 + 140 * p;
+        teeth.forEach(q => {
+          const near = Math.max(0, 1 - Math.abs(q.order - head) / 15);
+          if (near) lines(ctx, q, q.order < head ? '#f3d99f' : '#c9d6ff', near * soft);
+        });
+      } else if (step === 1) {
+        lines(ctx, t, '#f3d99f', soft, Math.ceil(t.paths.length * Math.min(1, p / .7)));
+      } else if (step === 2) {
+        lines(ctx, t, '#f3d99f', .5 * soft);
+        on(ctx, t, () => {
+          // milling path: back and forth across the chewing surface
+          ctx.clip(t.outline);
+          ctx.globalAlpha = soft;
+          ctx.strokeStyle = '#fff3d2';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          const rows = 13, done = Math.min(1, p / .92) * rows;
+          for (let i = 0; i < done; i++) {
+            const y = -t.b + (i + .5) * 2 * t.b / rows, dir = i % 2 ? -1 : 1;
+            ctx.lineTo(-dir * t.a, y);
+            ctx.lineTo(dir * t.a * (Math.min(1, done - i) * 2 - 1), y);
+          }
+          ctx.stroke();
+        });
+      } else {
+        const k = Math.min(1, p / .35);
+        seat(ctx, t, k);
+        // a single ring marks the crown seating
+        const ring = Math.min(1, p / .5);
+        if (ring < 1) on(ctx, t, () => { ctx.scale(1 + ring * .4, 1 + ring * .4); ctx.globalAlpha = (1 - ring) * soft; ctx.strokeStyle = '#f3d99f'; ctx.lineWidth = 2; ctx.stroke(t.outline); });
+      }
+
+      // contact marks, as left by articulating paper
+      marks = marks.filter(m => (m.life -= .008) > 0);
+      marks.forEach(m => {
+        ctx.globalAlpha = Math.min(1, m.life * 1.6) * .9;
+        ctx.fillStyle = m.gold ? '#f0b64e' : '#5b7cfa';
+        ctx.beginPath(); ctx.ellipse(m.x, m.y, m.r, m.r * .72, m.turn, 0, 7); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // keeps the marks fading while the main animation is paused or finished
+    const fade = () => {
+      if (performance.now() - painted > 40) paint(...state);
+      fading = marks.length ? requestAnimationFrame(fade) : 0;
+    };
+    // moving over a tooth marks its cusps
+    if (!calm) hero.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || narrow) return;
+      const r = hero.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      teeth.forEach(t => {
+        if (Math.hypot(t.x - x, t.y - y) > Math.max(t.a, t.b)) return;
+        t.cusps.forEach(([u, v], i) => {
+          const c = Math.cos(t.turn), s = Math.sin(t.turn), px = u * t.a, py = v * t.b * t.flip;
+          const key = `${t.id}-${i}`, old = marks.find(m => m.key === key);
+          if (old) old.life = 1;
+          else marks.push({ key, x: t.x + px * c - py * s, y: t.y + px * s + py * c, r: t.a * .13 + 2, turn: t.turn + i, gold: i % 2, life: 1 });
+        });
+      });
+      if (marks.length && !fading) fade();
+    });
+
+    new ResizeObserver(() => { if (hero.clientWidth !== w || hero.clientHeight !== h) build(); }).observe(hero);
+    build();
+    // web fonts change the size of the headline the arch wraps around
+    if (document.fonts) document.fonts.ready.then(build);
+    return { paint, CASES };
+  })();
+
   // Hero: one crown goes from scan to finished restoration
   {
     const stage = $('.stage');
@@ -37,6 +254,7 @@
     const steps = $$('.flow-steps button');
     const text = $('.flow-text');
     const play = $('.flow-play');
+    const hint = $('.flow-hint');
     const SIZE = 1100;
     const DURATION = [3600, 4200, 4800, 5000];
     const TEXT = [
@@ -49,7 +267,7 @@
     const cad = new Image();
     cad.src = 'assets/img/crown-cad.webp';
 
-    let step = 0, time = 0, last = 0, frame = 0, visible = true, playing = !calm, mouse = null;
+    let round = 0, step = 0, time = 0, last = 0, frame = 0, visible = true, playing = !calm, mouse = null;
     let points = [], margin = [], chips = [], matte, glazed, mesh, blank, milled = 0;
 
     const layer = () => Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE });
@@ -212,6 +430,7 @@
       ctx.setTransform(canvas.width / SIZE, 0, 0, canvas.height / SIZE, 0, 0);
       ctx.clearRect(0, 0, SIZE, SIZE);
       steps.forEach((b, i) => b.firstElementChild.style.setProperty('--p', i < step ? 1 : i > step ? 0 : p));
+      arch.paint(step, p, round);
 
       if (step === 0) {
         const edge = 200 + 760 * ease(clamp(p / .85));
@@ -274,6 +493,7 @@
       time = playing ? 0 : DURATION[i];
       stage.dataset.stage = i;
       text.textContent = TEXT[i];
+      hint.textContent = `Tooth ${arch.CASES[round]}. Illustration of a typical zirconia crown workflow.`;
       steps.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
       if (i === 2 && matte) fillBlank();
       if (matte) paint();
@@ -283,7 +503,18 @@
       const passed = last ? Math.min(now - last, 60) : 0;
       last = now;
       time += passed;
-      if (time >= DURATION[step]) go((step + 1) % 4);
+      if (time >= DURATION[step]) {
+        if (step === 3 && round === arch.CASES.length - 1) {
+          // four crowns seated: rest here instead of looping forever
+          playing = false;
+          time = DURATION[3];
+          paint(now);
+          run();
+          return;
+        }
+        if (step === 3) round++;
+        go((step + 1) % 4);
+      }
       paint(now);
       frame = requestAnimationFrame(tick);
     };
@@ -306,7 +537,10 @@
     steps.forEach((b, i) => b.addEventListener('click', () => { go(i); run(); }));
     play.addEventListener('click', () => {
       playing = !playing;
-      if (playing && time >= DURATION[step]) go(step === 3 ? 0 : step);
+      if (playing && time >= DURATION[step]) {
+        if (step === 3) round = (round + 1) % arch.CASES.length;
+        go(step === 3 ? 0 : step);
+      }
       run();
     });
 
@@ -323,7 +557,7 @@
       size();
       box.classList.add('ready');
       go(calm ? 3 : 0);
-      if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe(stage);
+      if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe($('.hero'));
       run();
     }).catch(() => { $('.flow-ui').hidden = true; });
   }
