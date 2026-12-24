@@ -60,6 +60,18 @@
     [1, 2, 3, 4].forEach(n => setTimeout(() => stage(n), n * 1400));
   }
 
+  // The design window leans gently towards a mouse pointer
+  const studio = $('.studio');
+  if (!calm && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const lean = (x, y) => { studio.style.setProperty('--ry', `${x * 7}deg`); studio.style.setProperty('--rx', `${y * -5}deg`); };
+    $('.hero').addEventListener('pointermove', e => {
+      const r = studio.getBoundingClientRect();
+      const clamp = v => Math.max(-1, Math.min(1, v));
+      lean(clamp((e.clientX - r.left - r.width / 2) / r.width), clamp((e.clientY - r.top - r.height / 2) / r.height));
+    });
+    $('.hero').addEventListener('pointerleave', () => lean(0, 0));
+  }
+
   // Pause button for the moving strip
   const pause = $('.pause');
   pause.addEventListener('click', () => {

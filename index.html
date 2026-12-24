@@ -55,37 +55,70 @@
 
   <section class="hero">
     <div class="container hero-grid">
-      <div>
-        <p class="pill">Outsourcing dental laboratory</p>
+      <div class="hero-copy">
+        <p class="pill"><span class="dot" aria-hidden="true"></span>Outsourcing dental laboratory</p>
         <h1>Your remote lab bench for <em>precise <span class="swap">restorations</span></em></h1>
         <p class="lead">Meixiao Dental makes crowns, bridges, implant restorations and dentures for dentists and dental labs. Send a digital scan or a physical case with your prescription.</p>
         <div class="actions">
           <a href="#quote" class="btn">Get a quote <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a href="#process" class="btn btn-ghost">How to send a case</a>
+          <a href="#builder" class="btn btn-outline"><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Build your case</a>
         </div>
+        <ul class="formats" aria-label="Accepted case types">
+          <li>STL</li><li>PLY</li><li>OBJ</li><li>Impressions &amp; models</li>
+        </ul>
       </div>
-      <div class="hero-art">
-        <img src="assets/hero.svg" alt="Illustration of a dental arch with one crown highlighted" width="520" height="480">
-        <div class="ticket">
-          <p class="ticket-label">Example case ticket</p>
-          <p class="ticket-title">Zirconia crown &middot; Tooth 24 &middot; Shade A2</p>
-          <ol class="track">
-            <li class="done">Scan</li>
-            <li class="done">Design</li>
-            <li class="now">Mill</li>
-            <li>Check</li>
-          </ol>
+
+      <div class="studio">
+        <div class="window">
+          <div class="bar"><span aria-hidden="true"><i></i><i></i><i></i></span><p>Design view &middot; illustration</p></div>
+          <svg class="scene" viewBox="0 0 500 390" role="img" aria-label="Illustration of a molar crown being designed, half shown as a scan mesh">
+            <defs>
+              <path id="hero-crown" d="M112 150C112 108 142 84 172 96C188 102 196 116 212 116C226 116 234 90 260 88C280 86 292 108 306 108C320 108 328 92 348 96C380 104 392 140 384 178C378 210 366 232 362 262C360 280 340 290 300 292C256 296 214 296 186 292C148 288 132 278 130 260C126 228 112 196 112 150Z"/>
+              <clipPath id="hero-clip"><use href="#hero-crown"/></clipPath>
+              <clipPath id="hero-half"><rect x="248" y="0" width="252" height="390"/></clipPath>
+              <radialGradient id="hero-enamel" cx=".32" cy=".28" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f6efdd"/><stop offset=".8" stop-color="#ddcfa9"/><stop offset="1" stop-color="#b7a67c"/></radialGradient>
+              <linearGradient id="hero-die" x1="0" x2="1"><stop offset="0" stop-color="#e8b98a"/><stop offset=".4" stop-color="#f3d2ab"/><stop offset="1" stop-color="#b98455"/></linearGradient>
+              <linearGradient id="hero-beam" x1="0" x2="1"><stop offset="0" stop-color="#5eead4" stop-opacity="0"/><stop offset="1" stop-color="#5eead4" stop-opacity=".55"/></linearGradient>
+            </defs>
+            <ellipse cx="250" cy="352" rx="170" ry="22" fill="none" stroke="#5eead4" stroke-opacity=".3"/>
+            <ellipse cx="250" cy="352" rx="118" ry="13" fill="#000" fill-opacity=".28"/>
+            <path d="M168 280C170 330 190 350 250 350S328 330 330 280Z" fill="url(#hero-die)"/>
+            <g class="crown-float">
+              <use href="#hero-crown" fill="url(#hero-enamel)"/>
+              <g clip-path="url(#hero-half)">
+                <use href="#hero-crown" fill="#0e7490" fill-opacity=".9"/>
+                <path d="M100 75L124 80M100 75L115 114M124 80L152 79M124 80L137 112M124 80L115 114M152 79L188 71M152 79L171 100M152 79L137 112M188 71L220 71M188 71L198 103M188 71L171 100M220 71L249 71M220 71L241 101M220 71L198 103M249 71L273 77M249 71L266 108M249 71L241 101M273 77L316 72M273 77L293 107M273 77L266 108M316 72L335 80M316 72L317 99M316 72L293 107M335 80L378 79M335 80L350 109M335 80L317 99M378 79L400 76M378 79L384 103M378 79L350 109M400 76L415 107M400 76L384 103M115 114L137 112M115 114L100 133M115 114L126 139M137 112L171 100M137 112L126 139M137 112L164 130M171 100L198 103M171 100L164 130M171 100L191 134M198 103L241 101M198 103L191 134M198 103L227 138M241 101L266 108M241 101L227 138M241 101L246 142M266 108L293 107M266 108L246 142M266 108L273 133M293 107L317 99M293 107L273 133M293 107L315 128M317 99L350 109M317 99L315 128M317 99L340 127M350 109L384 103M350 109L340 127M350 109L373 138M384 103L415 107M384 103L373 138M384 103L400 135M415 107L400 135M100 133L126 139M100 133L115 168M126 139L164 130M126 139L142 165M126 139L115 168M164 130L191 134M164 130L177 163M164 130L142 165M191 134L227 138M191 134L204 167M191 134L177 163M227 138L246 142M227 138L243 162M227 138L204 167M246 142L273 133M246 142L268 155M246 142L243 162M273 133L315 128M273 133L299 164M273 133L268 155M315 128L340 127M315 128L334 167M315 128L299 164M340 127L373 138M340 127L351 160M340 127L334 167M373 138L400 135M373 138L388 154M373 138L351 160M400 135L415 161M400 135L388 154M115 168L142 165M115 168L100 185M115 168L123 183M142 165L177 163M142 165L123 183M142 165L165 184M177 163L204 167M177 163L165 184M177 163L185 188M204 167L243 162M204 167L185 188M204 167L227 183M243 162L268 155M243 162L227 183M243 162L249 191M268 155L299 164M268 155L249 191M268 155L287 195M299 164L334 167M299 164L287 195M299 164L317 186M334 167L351 160M334 167L317 186M334 167L338 188M351 160L388 154M351 160L338 188M351 160L377 197M388 154L415 161M388 154L377 197M388 154L400 184M415 161L400 184M100 185L123 183M100 185L115 213M123 183L165 184M123 183L140 214M123 183L115 213M165 184L185 188M165 184L175 219M165 184L140 214M185 188L227 183M185 188L201 210M185 188L175 219M227 183L249 191M227 183L234 216M227 183L201 210M249 191L287 195M249 191L266 225M249 191L234 216M287 195L317 186M287 195L298 218M287 195L266 225M317 186L338 188M317 186L327 221M317 186L298 218M338 188L377 197M338 188L347 224M338 188L327 221M377 197L400 184M377 197L390 224M377 197L347 224M400 184L415 223M400 184L390 224M115 213L140 214M115 213L100 244M115 213L128 240M140 214L175 219M140 214L128 240M140 214L162 239M175 219L201 210M175 219L162 239M175 219L182 241M201 210L234 216M201 210L182 241M201 210L214 243M234 216L266 225M234 216L214 243M234 216L242 238M266 225L298 218M266 225L242 238M266 225L274 240M298 218L327 221M298 218L274 240M298 218L308 238M327 221L347 224M327 221L308 238M327 221L347 248M347 224L390 224M347 224L347 248M347 224L364 242M390 224L415 223M390 224L364 242M390 224L400 244M415 223L400 244M100 244L128 240M100 244L115 272M128 240L162 239M128 240L138 280M128 240L115 272M162 239L182 241M162 239L184 273M162 239L138 280M182 241L214 243M182 241L205 267M182 241L184 273M214 243L242 238M214 243L228 271M214 243L205 267M242 238L274 240M242 238L261 279M242 238L228 271M274 240L308 238M274 240L289 266M274 240L261 279M308 238L347 248M308 238L333 274M308 238L289 266M347 248L364 242M347 248L349 275M347 248L333 274M364 242L400 244M364 242L376 274M364 242L349 275M400 244L415 282M400 244L376 274M115 272L138 280M115 272L100 308M115 272L134 298M138 280L184 273M138 280L134 298M138 280L158 297M184 273L205 267M184 273L158 297M184 273L195 303M205 267L228 271M205 267L195 303M205 267L225 299M228 271L261 279M228 271L225 299M228 271L245 307M261 279L289 266M261 279L245 307M261 279L289 308M289 266L333 274M289 266L289 308M289 266L316 307M333 274L349 275M333 274L316 307M333 274L344 298M349 275L376 274M349 275L344 298M349 275L370 300M376 274L415 282M376 274L370 300M376 274L400 294M415 282L400 294M100 308L134 298M134 298L158 297M158 297L195 303M195 303L225 299M225 299L245 307M245 307L289 308M289 308L316 307M316 307L344 298M344 298L370 300M370 300L400 294" clip-path="url(#hero-clip)" fill="none" stroke="#99f6e4" stroke-width=".9" stroke-opacity=".8"/>
+                <use href="#hero-crown" fill="none" stroke="#5eead4" stroke-width="2"/>
+              </g>
+              <path d="M140 138C146 114 162 106 178 112M262 110C270 104 280 106 290 120" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-opacity=".9"/>
+              <path d="M172 122C196 150 224 146 248 138C270 150 312 154 340 124" fill="none" stroke="#b7a67c" stroke-width="2.5" stroke-linecap="round" stroke-opacity=".55"/>
+              <path class="margin" d="M134 264C170 290 320 292 360 264" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+              <g clip-path="url(#hero-clip)"><rect class="beam" x="40" y="60" width="60" height="260" fill="url(#hero-beam)"/></g>
+            </g>
+            <g class="callout c1"><path d="M354 118L404 74H452" /><circle cx="354" cy="118" r="4"/><text x="452" y="66" text-anchor="end">Contacts</text></g>
+            <g class="callout c2"><path d="M146 274L98 318H42" /><circle cx="146" cy="274" r="4"/><text x="42" y="336">Margin line</text></g>
+            <g class="callout c3"><path d="M128 150L90 92H42" /><circle cx="128" cy="150" r="4"/><text x="42" y="84">Shade A2</text></g>
+          </svg>
+          <div class="ticket">
+            <p class="ticket-title"><span>Example case</span> Zirconia crown &middot; Tooth 36</p>
+            <ol class="track">
+              <li class="done">Scan</li>
+              <li class="done">Design</li>
+              <li class="now">Mill</li>
+              <li>Check</li>
+            </ol>
+          </div>
         </div>
       </div>
     </div>
-
-    <ul class="container proof">
-      <li><b>Digital + physical</b><span>Scan files or impressions</span></li>
-      <li><b>Fixed + removable</b><span>One partner for both</span></li>
-      <li><b>Quote first</b><span>Price and date confirmed</span></li>
-      <li><b>Checked before dispatch</b><span>Fit, contacts and shade</span></li>
-    </ul>
   </section>
+
+  <ul class="container proof">
+      <li><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></span><p><b>Digital + physical</b>Scan files or impressions</p></li>
+      <li><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-denture"/></svg></span><p><b>Fixed + removable</b>One partner for both</p></li>
+      <li><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-gem"/></svg></span><p><b>Quote first</b>Price and date confirmed</p></li>
+      <li><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><p><b>Checked before dispatch</b>Fit, contacts and shade</p></li>
+  </ul>
 
   <div class="marquee">
     <div class="marquee-track"><ul><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Zirconia</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>E.max</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PFM</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Implant crowns</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Custom abutments</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Veneers</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Dentures</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Cobalt-chrome</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PEEK</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PMMA</li></ul><ul aria-hidden="true"><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Zirconia</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>E.max</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PFM</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Implant crowns</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Custom abutments</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Veneers</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Dentures</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Cobalt-chrome</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PEEK</li><li><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>PMMA</li></ul></div>
