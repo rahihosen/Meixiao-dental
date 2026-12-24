@@ -3,49 +3,57 @@
     "group": "main", "title": "One crown, from scan to box", "art": "crown", "length": "1:30",
     "text": "Follow a single zirconia crown from the scan we receive to the box we ship.",
     "film": ["No extra filming: cut this from the six steps below", "Open on the finished crown for two seconds, then go back to the scan", "End on the closed box and your contact details"],
-    "youtube": "", "file": "", "poster": "", "captions": "", "date": ""
+    "youtube": "", "file": "", "poster": "", "captions": "", "date": "",
+    "sample": {"file": "assets/video/sample-painting.mp4", "poster": "assets/video/sample-painting.webp", "length": "0:17", "shows": "Colour being painted onto a model by hand.", "by": "Fariborz MP", "source": "https://www.pexels.com/video/8704970/", "title": "A look at the bench", "text": "Careful handwork, up close."}
   },
   {
     "group": "process", "title": "Your case arrives", "art": "bridge-cad", "length": "0:30",
     "text": "The scan or impression is checked against your prescription before anything is made.",
     "film": ["Hands opening the box, or a scan opening on screen", "The margin being checked up close", "The case number being written on the tray"],
-    "youtube": "", "file": "", "poster": "", "captions": "", "date": ""
+    "youtube": "", "file": "", "poster": "", "captions": "", "date": "",
+    "sample": {"file": "assets/video/sample-model-pouring.mp4", "poster": "assets/video/sample-model-pouring.webp", "length": "0:19", "shows": "Plaster being added to an impression to make a model.", "by": "Ivan Babydov", "source": "https://www.pexels.com/video/7788359/"}
   },
   {
     "group": "process", "title": "Design on screen", "art": "crown-cad", "length": "0:40",
     "text": "The technician sets the margin, contacts and bite to your notes.",
     "film": ["Screen recording of the crown taking shape", "The contacts and bite being adjusted", "The technician's face or hands at the desk"],
-    "youtube": "", "file": "", "poster": "", "captions": "", "date": ""
+    "youtube": "", "file": "", "poster": "", "captions": "", "date": "",
+    "sample": {"file": "assets/video/sample-scan-on-screen.mp4", "poster": "assets/video/sample-scan-on-screen.webp", "length": "0:06", "shows": "A digital scan of teeth open on a laptop.", "by": "Halid Elosman", "source": "https://www.pexels.com/video/33258811/", "focus": "50% 47%"}
   },
   {
     "group": "process", "title": "Milling", "art": "milled", "length": "0:30",
     "text": "The design is cut from a solid disc of material.",
     "film": ["The disc going into the machine", "The cutter working, as close as the window allows", "The crown being lifted out of the disc"],
-    "youtube": "", "file": "", "poster": "", "captions": "", "date": ""
+    "youtube": "", "file": "", "poster": "", "captions": "", "date": "",
+    "sample": {"file": "assets/video/sample-machining.mp4", "poster": "assets/video/sample-machining.webp", "length": "0:18", "shows": "An industrial machine cutting metal, not a dental mill.", "by": "Kerim Gökali", "source": "https://www.pexels.com/video/35144992/"}
   },
   {
     "group": "process", "title": "Finishing by hand", "art": "crown", "length": "0:45",
     "text": "Colour, stain and glaze bring the restoration to the shade you asked for.",
     "film": ["The brush adding colour, filmed very close", "The shade tab held next to the crown", "Before and after glazing, from the same angle"],
-    "youtube": "", "file": "", "poster": "", "captions": "", "date": ""
+    "youtube": "", "file": "", "poster": "", "captions": "", "date": "",
+    "sample": {"file": "assets/video/sample-glazing.mp4", "poster": "assets/video/sample-glazing.webp", "length": "0:13", "shows": "A small brush working on a single tooth.", "by": "Ivan Babydov", "source": "https://www.pexels.com/video/7788361/"}
   },
   {
     "group": "process", "title": "Quality check", "art": "chewing", "length": "0:35",
     "text": "Fit, contacts and bite are checked on the model before the case leaves.",
     "film": ["The crown being seated on the model", "Bite paper marking the contacts", "The technician signing the case off"],
-    "youtube": "", "file": "", "poster": "", "captions": "", "date": ""
+    "youtube": "", "file": "", "poster": "", "captions": "", "date": "",
+    "sample": {"file": "assets/video/sample-model-check.mp4", "poster": "assets/video/sample-model-check.webp", "length": "0:09", "shows": "Gloved hands holding a dental model.", "by": "kaboompics", "source": "https://www.pexels.com/video/6630469/"}
   },
   {
     "group": "process", "title": "Packed and shipped", "art": "box", "length": "0:30",
     "text": "The case is protected, labelled and handed to the courier.",
     "film": ["The restoration going into its case", "The box being padded and closed", "The courier picking it up, with the address covered"],
-    "youtube": "", "file": "", "poster": "", "captions": "", "date": ""
+    "youtube": "", "file": "", "poster": "", "captions": "", "date": "",
+    "sample": {"file": "assets/video/sample-boxing.mp4", "poster": "assets/video/sample-boxing.webp", "length": "0:08", "shows": "An ordinary cardboard box being closed.", "by": "kaboompics", "source": "https://www.pexels.com/video/5968349/"}
   },
   {
     "group": "work", "title": "Zirconia bridge", "art": "bridge", "length": "0:20", "upright": true, "restoration": "zirconia-crowns-bridges",
     "text": "A finished bridge on the model, turned slowly under one light.",
     "film": ["A slow full turn on the model", "The chewing surface up close"],
-    "youtube": "", "file": "", "poster": "", "captions": "", "date": ""
+    "youtube": "", "file": "", "poster": "", "captions": "", "date": "",
+    "sample": {"file": "assets/video/sample-crown-shaping.mp4", "poster": "assets/video/sample-crown-shaping.webp", "length": "0:21", "shows": "Two joined crowns being worked on by hand.", "by": "Ivan Babydov", "source": "https://www.pexels.com/video/7788366/", "focus": "49% 50%"}
   },
   {
     "group": "work", "title": "Implant crown and abutment", "art": "implant", "length": "0:20", "upright": true, "restoration": "implant-restorations",
@@ -57,12 +65,14 @@
     "group": "work", "title": "E.max veneers", "art": "emax", "length": "0:20", "upright": true, "restoration": "emax-restorations",
     "text": "Light passing through thin front restorations.",
     "film": ["One veneer held up to the light", "The full set on the model"],
-    "youtube": "", "file": "", "poster": "", "captions": "", "date": ""
+    "youtube": "", "file": "", "poster": "", "captions": "", "date": "",
+    "sample": {"file": "assets/video/sample-shade-guide.mp4", "poster": "assets/video/sample-shade-guide.webp", "length": "0:14", "shows": "A shade guide held up to the light.", "by": "Tima Miroshnichenko", "source": "https://www.pexels.com/video/5356210/"}
   },
   {
     "group": "work", "title": "Cobalt-chrome framework", "art": "framework", "length": "0:20", "upright": true, "restoration": "cobalt-chrome-frameworks",
     "text": "A framework being seated, with its clasps and rests in place.",
     "film": ["The framework being seated on the model", "One clasp gripping its tooth, up close"],
-    "youtube": "", "file": "", "poster": "", "captions": "", "date": ""
+    "youtube": "", "file": "", "poster": "", "captions": "", "date": "",
+    "sample": {"file": "assets/video/sample-framework.mp4", "poster": "assets/video/sample-framework.webp", "length": "0:14", "shows": "A metal framework and the teeth that fit over it.", "by": "Halid Elosman", "source": "https://www.pexels.com/video/33258821/"}
   }
 ]

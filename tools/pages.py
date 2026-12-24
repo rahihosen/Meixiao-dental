@@ -6,8 +6,9 @@ The header, footer, contact details and quote form are copied from index.html,
 so change them there and run this again. The text of each page is below.
 
 Videos are listed in tools/videos.json. A video is shown once it has a "youtube" id or a
-"file" (such as assets/video/milling.mp4). Until the first one is ready, our-work.html is a
-filming plan that is kept out of the menu, the sitemap and search results.
+"file" (such as assets/video/milling.mp4). Until then its "sample" is shown: a free stock clip,
+always labelled as a sample. While any sample is left, our-work.html is kept out of the sitemap
+and search results. To drop a sample, delete it. filming-plan.html lists what to film.
 """
 import datetime
 import html
@@ -24,11 +25,13 @@ ARROW = '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h
 home = (ROOT / "index.html").read_text(encoding="utf-8")
 VIDEOS = json.loads((ROOT / "tools/videos.json").read_text(encoding="utf-8"))
 READY_VIDEOS = [v for v in VIDEOS if v.get("youtube") or v.get("file")]
+# a sample replaces the length, picture and file of its video, and "sample" keeps the credit
+SHOWN_VIDEOS = [v if v in READY_VIDEOS else {**v, **v["sample"], "sample": v["sample"]} for v in VIDEOS if v in READY_VIDEOS or v.get("sample")]
 
 # the landing page menu and footer link to the videos only when there is something to watch
 WORK_LINK = '<a href="our-work.html">Our work</a>'
 linked = home.replace(WORK_LINK, "")
-if READY_VIDEOS:
+if SHOWN_VIDEOS:
     linked = linked.replace('<a href="send-a-case.html">Send a case</a>', WORK_LINK + '<a href="send-a-case.html">Send a case</a>')
 if linked != home:
     home = linked
@@ -454,23 +457,29 @@ def seconds(length):
     return int(minutes) * 60 + int(secs)
 
 
-def clip(v, level=3, link=True):
+def clip(v, level=3, link=True, plan=False):
     """A video card. Nothing loads from YouTube until play is pressed."""
     art = box_drawing() if v["art"] == "box" else f'<img src="assets/img/{v["art"]}.webp" alt="" width="900" height="900" loading="lazy" decoding="async">'
-    if v.get("poster"):
-        art = f'<img class="photo" src="{v["poster"]}" alt="" loading="lazy" decoding="async">'
+    focus = f' style="object-position: {v["focus"]}"' if v.get("focus") else ""
+    if v.get("poster") and not plan:
+        art = f'<img class="photo" src="{v["poster"]}" alt=""{focus} loading="{"eager" if level == 2 else "lazy"}" decoding="async">'
     title, shape = esc(v["title"]), " upright" if v.get("upright") else ""
     time = f'<span class="time">{v["length"]}</span>'
     more = f'<a class="more" href="{v["restoration"]}.html">About this restoration {ARROW}</a>' if link and v.get("restoration") else ""
-    if v in READY_VIDEOS:
+    sample = v.get("sample") if v not in READY_VIDEOS else None
+    # the text of a finished case describes its own video, so it would be wrong under a sample
+    text = "" if sample and not plan and v["group"] == "work" else f'<p>{esc(v["text"])}</p>'
+    if not plan:
         href = f'https://www.youtube.com/watch?v={v["youtube"]}' if v.get("youtube") else v["file"]
         data = f' data-youtube="{v["youtube"]}"' if v.get("youtube") else f' data-captions="{v.get("captions", "")}"'
-        screen = f'<a class="clip-play" href="{href}"{data} data-title="{title}" aria-label="Play video: {title}, {seconds(v["length"])} seconds">{art}<span class="play" aria-hidden="true"></span>{time}</a>'
-        film = ""
+        data += f' data-focus="{v.get("focus", "50% 50%")}"' if sample else ""
+        tag = '<span class="soon">Sample</span>' if sample else ""
+        screen = f'<a class="clip-play" href="{href}"{data} data-title="{title}" aria-label="Play {"sample " if sample else ""}video: {title}, {seconds(v["length"])} seconds">{art}<span class="play" aria-hidden="true"></span>{tag}{time}</a>'
+        film = f'<p class="credit"><b>Sample clip:</b> {esc(sample["shows"])} <a href="{sample["source"]}" rel="noopener">{esc(sample["by"])}, Pexels</a></p>' if sample else ""
     else:
         screen = f'<div class="clip-play planned">{art}<span class="soon">Video to come</span>{time}</div>'
         film = '<div class="shots"><p>What to film</p><ul>' + "".join(f"<li>{esc(x)}</li>" for x in v["film"]) + "</ul></div>"
-    return f'<article class="clip{shape}"><div class="screen">{screen}</div><div class="clip-text"><h{level}>{title}</h{level}><p>{esc(v["text"])}</p>{film}{more if v in READY_VIDEOS else ""}</div></article>'
+    return f'<article class="clip{shape}"><div class="screen">{screen}</div><div class="clip-text"><h{level}>{title}</h{level}>{text}{film}{"" if plan else more}</div></article>'
 
 
 def video_data(v):
@@ -734,13 +743,17 @@ body = f'''
 page("prescription-form", "Dental Lab Prescription Form to Print | Meixiao Dental", "A one-page dental laboratory prescription form. Fill it in on screen, print it or save it as a PDF to send with your case.", body, trail, under="send-a-case")
 
 # ---------------------------------------------------------------- videos
-plan = not READY_VIDEOS
-shown = VIDEOS if plan else READY_VIDEOS
-main_film, process, work = ([v for v in shown if v["group"] == g] for g in ("main", "process", "work"))
-trail = [HOME, ("Our work", None)]
-notice = '<p class="plan-note"><b>Filming plan.</b> This page is not in the menu or in search results yet. Each frame below shows which video goes there and what to film.</p>' if plan else ""
-lead_film = clip(main_film[0], 2) if main_film else ""
-body = f'''
+def videos_page(shown, plan):
+    main_film, process, work = ([v for v in shown if v["group"] == g] for g in ("main", "process", "work"))
+    samples = not plan and any(v not in READY_VIDEOS for v in shown)
+    trail = [HOME, ("Filming plan" if plan else "Our work", None)]
+    notice = ""
+    if plan:
+        notice = '<p class="plan-note"><b>Filming plan.</b> For our own team: this page is not in the menu or in search results. Each frame below shows which video goes there and what to film.</p>'
+    elif samples:
+        notice = '<p class="plan-note"><b>Sample videos.</b> Clips marked “Sample” are free stock footage. They do not show our laboratory or our work, and our own videos will replace them.</p>'
+    lead_film = clip(main_film[0], 2, plan=plan) if main_film else ""
+    body = f'''
   <section class="page-hero work-hero">
     <div class="wrap">
       {crumbs(trail)}{notice}
@@ -749,21 +762,28 @@ body = f'''
         <div>{lead_film}</div></div>
     </div>
   </section>'''
-if process:
-    choices = "".join(f'''<label><input type="radio" name="chapter" value="{n}"{" checked" if n == 1 else ""}><span><i>{n:02}</i><b>{esc(v["title"])}</b><small>{v["length"]}</small></span></label>''' for n, v in enumerate(process, 1))
-    films = "".join(f'<div data-chapter="{n}">{clip(v)}</div>' for n, v in enumerate(process, 1))
-    body += section(head("How we work", "One case, <em>step by step.</em>", "Choose a step to watch it.") + f'<div class="film"><div class="film-view">{films}</div><fieldset class="chapters"><legend class="sr">Choose a step</legend>{choices}</fieldset></div>', "light", "step-by-step")
-if work:
-    body += section(head("Finished cases", "Look <em>closely.</em>", "Short clips of finished restorations.") + '<div class="reel">' + "".join(clip(v) for v in work) + "</div>", "night", "cases")
-if plan:
-    body += section(head("Before you film", "Simple rules, <em>better videos.</em>") + '<div class="duo"><div class="panel"><h3>Do</h3>' + checks([
-        ("Use a recent phone on a stand", "the camera must not shake"), ("Hold it sideways for the steps", "and upright for finished cases"), ("Light from one side", "a window or one lamp, never a flash"),
-        ("Hold each shot for 10 seconds", "it makes cutting much easier"), ("Clean the bench first", "and wipe the lens"), ("Add short English captions", "many people watch without sound")])
-        + '</div><div class="panel other"><h3>Never show</h3>' + checks([
-        ("Patient names, faces or X-rays", "also on labels and screens"), ("Other customers", "their logos, addresses or paperwork"), ("Staff who have not agreed", "ask each person first"),
-        ("Popular songs", "platforms can mute or remove the video"), ("Promises we cannot prove", "such as perfect fit every time")]) + "</div></div>")
-page("our-work", "Our Work: Videos From the Dental Laboratory | Meixiao Dental", "Watch how crowns, bridges, implant work and frameworks are designed, milled, finished and checked at Meixiao Dental.", body, trail,
-     [video_data(v) for v in READY_VIDEOS if v.get("date")], index=not plan)
+    if process:
+        choices = "".join(f'''<label><input type="radio" name="chapter" value="{n}"{" checked" if n == 1 else ""}><span><i>{n:02}</i><b>{esc(v["title"])}</b><small>{v["length"]}</small></span></label>''' for n, v in enumerate(process, 1))
+        films = "".join(f'<div data-chapter="{n}">{clip(v, plan=plan)}</div>' for n, v in enumerate(process, 1))
+        body += section(head("How we work", "One case, <em>step by step.</em>", "Choose a step to watch it.") + f'<div class="film"><div class="film-view">{films}</div><fieldset class="chapters"><legend class="sr">Choose a step</legend>{choices}</fieldset></div>', "light", "step-by-step")
+    if work:
+        body += section(head("Finished cases", "Look <em>closely.</em>", "A short look at each kind of work." if samples else "Short clips of finished restorations.") + f'<div class="reel{" of-three" if len(work) == 3 else ""}">' + "".join(clip(v, plan=plan) for v in work) + "</div>", "night", "cases")
+    if plan:
+        body += section(head("Before you film", "Simple rules, <em>better videos.</em>") + '<div class="duo"><div class="panel"><h3>Do</h3>' + checks([
+            ("Use a recent phone on a stand", "the camera must not shake"), ("Hold it sideways for the steps", "and upright for finished cases"), ("Light from one side", "a window or one lamp, never a flash"),
+            ("Hold each shot for 10 seconds", "it makes cutting much easier"), ("Clean the bench first", "and wipe the lens"), ("Add short English captions", "many people watch without sound")])
+            + '</div><div class="panel other"><h3>Never show</h3>' + checks([
+            ("Patient names, faces or X-rays", "also on labels and screens"), ("Other customers", "their logos, addresses or paperwork"), ("Staff who have not agreed", "ask each person first"),
+            ("Popular songs", "platforms can mute or remove the video"), ("Promises we cannot prove", "such as perfect fit every time")]) + "</div></div>")
+    if plan:
+        return page("filming-plan", "Filming Plan for the Laboratory Videos | Meixiao Dental", "Which videos to film for the Meixiao Dental website, what each one should show, and simple rules for filming them.", body, trail, index=False)
+    page("our-work", "Our Work: Videos From the Dental Laboratory | Meixiao Dental", "Watch how crowns, bridges, implant work and frameworks are designed, milled, finished and checked at Meixiao Dental.", body, trail,
+         [video_data(v) for v in shown if v in READY_VIDEOS and v.get("date")], index=not samples)
+
+
+videos_page(VIDEOS, True)
+if SHOWN_VIDEOS:
+    videos_page(SHOWN_VIDEOS, False)
 
 # ---------------------------------------------------------------- contact
 trail = [HOME, ("Contact", None)]

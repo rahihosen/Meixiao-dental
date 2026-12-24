@@ -752,7 +752,7 @@
     if (e.ctrlKey || e.metaKey || e.shiftKey) return; // opens in a new tab as usual
     e.preventDefault();
     stopClips();
-    const { youtube, captions, title } = a.dataset;
+    const { youtube, captions, title, focus } = a.dataset;
     const live = document.createElement(youtube ? 'iframe' : 'video');
     live.className = 'clip-live';
     live.title = title;
@@ -763,6 +763,7 @@
       live.src = `https://www.youtube-nocookie.com/embed/${youtube}?autoplay=1&rel=0&playsinline=1`;
     } else {
       Object.assign(live, { controls: true, autoplay: true, playsInline: true, src: a.getAttribute('href') });
+      if (focus) { live.classList.add('fill'); live.style.objectPosition = focus; }
       if (captions) live.append(Object.assign(document.createElement('track'), { kind: 'captions', srclang: 'en', label: 'English', src: captions, default: true }));
       live.addEventListener('error', () => {
         stopClips();
