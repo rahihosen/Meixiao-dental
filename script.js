@@ -622,18 +622,20 @@
     catch { e.target.textContent = 'Copy is not available in this browser'; }
   });
 
-  // Gentle reveal as sections arrive
+  // A scan line passes over each heading once; the text itself is never hidden
   if (!calm && 'IntersectionObserver' in window) {
     const seen = new IntersectionObserver(entries => entries.forEach(e => {
       if (!e.isIntersecting) return;
-      e.target.classList.add('in');
+      e.target.classList.add('scan');
       seen.unobserve(e.target);
-    }), { threshold: .08 });
-    $$('.head, .piece, .audience > *, .explorer, .ledger li, .faqs, .form, .app, .compare, .statement, .steps li').forEach(el => {
-      el.classList.add('reveal');
-      el.addEventListener('animationend', ev => { if (ev.target === el) el.classList.remove('reveal', 'in'); });
-      seen.observe(el);
-    });
+    }), { rootMargin: '0px 0px -15% 0px' });
+    $$('.head, .audience > div').forEach(el => seen.observe(el));
+  }
+
+  // Once the page has settled, fetch the remaining pictures so none arrives late
+  if (!navigator.connection?.saveData) {
+    const fetchRest = () => setTimeout(() => $$('img[loading="lazy"]').forEach(img => { img.loading = 'eager'; }), 1200);
+    document.readyState === 'complete' ? fetchRest() : addEventListener('load', fetchRest);
   }
 
   // Case builder
