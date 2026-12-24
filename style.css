@@ -338,11 +338,26 @@ details div p { padding-bottom: 24px; max-width: 34em; font-weight: 300; }
 .kicker { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: .72rem; }
 .kicker::before { content: ""; width: 34px; height: 1px; background: currentColor; }
 .hero { position: relative; isolation: isolate; padding-bottom: 8px; }
-.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background:
-  radial-gradient(48% 62% at 78% 34%, rgba(91, 124, 250, .3), transparent 70%),
-  radial-gradient(40% 50% at 6% 8%, rgba(217, 178, 106, .2), transparent 70%),
-  linear-gradient(rgba(196, 202, 224, .055) 1px, transparent 1px) 0 0 / 64px 64px,
-  linear-gradient(90deg, rgba(196, 202, 224, .055) 1px, transparent 1px) 0 0 / 64px 64px; }
+/* animated hero background: only transforms and opacity move */
+.fx { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.fx > * { position: absolute; display: block; }
+.fx-grid { inset: -64px 0 0 -64px; background: linear-gradient(rgba(196, 202, 224, .07) 1px, transparent 1px) 0 0 / 64px 64px, linear-gradient(90deg, rgba(196, 202, 224, .07) 1px, transparent 1px) 0 0 / 64px 64px; mask-image: radial-gradient(90% 80% at 50% 40%, #000 30%, transparent); animation: grid-drift 14s linear infinite; }
+.fx-glow { width: 56vmax; aspect-ratio: 1; border-radius: 50%; }
+.fx-glow.g1 { right: -12vmax; top: -16vmax; background: radial-gradient(closest-side, rgba(91, 124, 250, .5), transparent); animation: float-a 16s ease-in-out infinite alternate; }
+.fx-glow.g2 { left: -20vmax; top: -22vmax; background: radial-gradient(closest-side, rgba(217, 178, 106, .3), transparent); animation: float-b 19s ease-in-out infinite alternate; }
+.fx-glow.g3 { left: 22%; bottom: -34vmax; background: radial-gradient(closest-side, rgba(139, 92, 246, .32), transparent); animation: float-c 23s ease-in-out infinite alternate; }
+.fx-points { inset: 0; width: 100%; height: 100%; }
+.fx-scan { left: 0; right: 0; top: -180px; height: 180px; background: linear-gradient(transparent, rgba(157, 180, 255, .1)); border-bottom: 1px solid rgba(243, 217, 159, .35); animation: scan 9s var(--ease) infinite; }
+.fx-scan { will-change: transform; }
+.hero.paused .fx *, .hero.paused .stage::before { animation-play-state: paused; }
+@keyframes grid-drift { to { translate: 64px 64px; } }
+@keyframes float-a { to { translate: -16vmax 12vmax; scale: 1.2; } }
+@keyframes float-b { to { translate: 18vmax 10vmax; scale: .85; } }
+@keyframes float-c { to { translate: 14vmax -12vmax; scale: 1.15; } }
+/* the sweep travels down the hero, then rests before the next pass */
+@keyframes scan { 0% { translate: 0 0; opacity: 0; } 8% { opacity: 1; } 60% { opacity: 1; } 72%, 100% { translate: 0 1100px; opacity: 0; } }
+.stage::before { animation: halo 5s ease-in-out infinite alternate; }
+@keyframes halo { from { opacity: .35; } to { opacity: 1; } }
 .stage { box-shadow: 0 50px 90px -50px rgba(91, 124, 250, .65); }
 .facts { border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); }
 .facts li { padding-left: 28px; }

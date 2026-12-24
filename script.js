@@ -44,6 +44,63 @@
     heroCad.textContent = on ? 'Show finished crown' : 'Show full design view';
   });
 
+  // Hero background: drifting scan points that link up like a design mesh
+  const hero = $('.hero');
+  const canvas = $('.fx-points');
+  const ctx = canvas.getContext('2d');
+  let w = 0, h = 0, dots = [], frame = 0, visible = true, mouse = null;
+  const size = () => {
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = w * ratio; canvas.height = h * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    dots = Array.from({ length: Math.min(90, Math.round(w * h / 14000)) }, (_, i) => ({
+      x: Math.random() * w, y: Math.random() * h,
+      vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
+      r: Math.random() * 1.6 + .8, gold: i % 3 === 0
+    }));
+    paint();
+  };
+  const link = (a, b, reach, rgb) => {
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d >= reach) return;
+    ctx.strokeStyle = `rgba(${rgb}, ${(1 - d / reach) * .4})`;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  };
+  function paint() {
+    ctx.clearRect(0, 0, w, h);
+    dots.forEach((p, i) => {
+      for (let k = i + 1; k < dots.length; k++) link(p, dots[k], 120, '157, 180, 255');
+      if (mouse) link(p, mouse, 190, '243, 217, 159');
+      ctx.fillStyle = p.gold ? 'rgba(243, 217, 159, .85)' : 'rgba(157, 180, 255, .7)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+    });
+  }
+  const tick = () => {
+    dots.forEach(p => {
+      p.x = (p.x + p.vx + w) % w;
+      p.y = (p.y + p.vy + h) % h;
+    });
+    paint();
+    frame = requestAnimationFrame(tick);
+  };
+  // run only while the hero is on screen and the visitor has not asked for less motion
+  const run = () => {
+    cancelAnimationFrame(frame);
+    hero.classList.toggle('paused', !visible);
+    if (visible && !calm) frame = requestAnimationFrame(tick);
+  };
+  hero.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const r = canvas.getBoundingClientRect();
+    mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
+  });
+  hero.addEventListener('pointerleave', () => { mouse = null; });
+  new ResizeObserver(() => { if (canvas.clientWidth !== w || canvas.clientHeight !== h) size(); }).observe(canvas);
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe(hero);
+  size();
+  run();
+
   // Gallery: design view on demand, and "Request this" fills the form
   $$('.flip').forEach(b => b.addEventListener('click', () => {
     b.setAttribute('aria-pressed', b.closest('.piece').classList.toggle('show-cad'));
