@@ -22,15 +22,15 @@
   const dock = $('.dock');
   const onScroll = () => {
     header.classList.toggle('stuck', scrollY > 8);
-    const quote = $('#quote').getBoundingClientRect();
-    dock.classList.toggle('show', scrollY > innerHeight * .7 && quote.top > innerHeight * .6);
+    const quote = $('#quote');
+    dock?.classList.toggle('show', scrollY > innerHeight * .7 && (!quote || quote.getBoundingClientRect().top > innerHeight * .6));
   };
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
   // Hero background: a lower arch seen from above, wrapped around the headline.
   // The tooth being made in the frame is scanned, designed, milled and seated here too.
-  const arch = (() => {
+  const arch = $('.arch') && (() => {
     const hero = $('.hero');
     const copy = $('.hero-copy');
     const [base, live] = $$('.arch canvas');
@@ -246,7 +246,7 @@
   })();
 
   // Hero: one crown goes from scan to finished restoration
-  {
+  if ($('.stage')) {
     const stage = $('.stage');
     const box = $('.flow');
     const canvas = $('canvas', box);
@@ -569,57 +569,80 @@
   $$('[data-service]').forEach(a => a.addEventListener('click', () => { $('.form').elements.Service.value = a.dataset.service; }));
 
   // Comparison slider and its subjects
-  const compare = $('.compare');
-  const range = $('#reveal-range');
-  range.addEventListener('input', () => compare.style.setProperty('--split', `${range.value}%`));
-  $$('[data-compare]').forEach(b => b.addEventListener('click', () => {
-    const name = b.dataset.compare;
-    $('#cmp-solid').src = `assets/img/${name}.webp`;
-    $('#cmp-cad').src = `assets/img/${name}-cad.webp`;
-    $$('[data-compare]').forEach(o => o.setAttribute('aria-pressed', o === b));
-  }));
+  if ($('.compare')) {
+    const compare = $('.compare');
+    const range = $('#reveal-range');
+    range.addEventListener('input', () => compare.style.setProperty('--split', `${range.value}%`));
+    $$('[data-compare]').forEach(b => b.addEventListener('click', () => {
+      const name = b.dataset.compare;
+      $('#cmp-solid').src = `assets/img/${name}.webp`;
+      $('#cmp-cad').src = `assets/img/${name}-cad.webp`;
+      $$('[data-compare]').forEach(o => o.setAttribute('aria-pressed', o === b));
+    }));
+  }
 
   // Material tabs, with arrow-key support
-  const tabs = $$('[role="tab"]');
-  const pick = tab => tabs.forEach(t => {
-    const on = t === tab;
-    t.setAttribute('aria-selected', on);
-    t.tabIndex = on ? 0 : -1;
-    $(`#${t.getAttribute('aria-controls')}`).hidden = !on;
-  });
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => pick(t));
-    t.addEventListener('keydown', e => {
-      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-      if (to === undefined) return;
-      e.preventDefault();
-      const next = tabs[(to + tabs.length) % tabs.length];
-      pick(next);
-      next.focus();
+  if ($('[role="tab"]')) {
+    const tabs = $$('[role="tab"]');
+    const pick = tab => tabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      $(`#${t.getAttribute('aria-controls')}`).hidden = !on;
     });
-  });
-  pick(tabs[0]);
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => pick(t));
+      t.addEventListener('keydown', e => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        const next = tabs[(to + tabs.length) % tabs.length];
+        pick(next);
+        next.focus();
+      });
+    });
+    pick(tabs[0]);
+  }
 
   // Quote form feedback. The browser still submits it to the visitor's email app.
-  const quoteForm = $('.form');
-  quoteForm.addEventListener('invalid', e => {
-    const field = e.target;
-    field.setAttribute('aria-invalid', 'true');
-    const label = field.closest('label');
-    let msg = $('.error', label);
-    if (!msg) { msg = document.createElement('span'); msg.className = 'error'; label.append(msg); }
-    msg.textContent = field.validity.typeMismatch ? 'Enter a valid email address.' : 'This field is required.';
-  }, true);
-  quoteForm.addEventListener('input', e => {
-    if (!e.target.validity.valid) return;
-    e.target.removeAttribute('aria-invalid');
-    $('.error', e.target.closest('label'))?.remove();
-  });
-  quoteForm.addEventListener('submit', () => { $('.status').hidden = false; });
-  $('#copy').addEventListener('click', async e => {
-    const text = [...new FormData(quoteForm)].map(([k, v]) => `${k}: ${v}`).join('\n');
-    try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; }
-    catch { e.target.textContent = 'Copy is not available in this browser'; }
+  if ($('.form')) {
+    const quoteForm = $('.form');
+    // links such as contact.html?service=Denture arrive with the restoration chosen
+    const wanted = new URLSearchParams(location.search).get('service');
+    if ([...quoteForm.elements.Service.options].some(o => o.value === wanted)) quoteForm.elements.Service.value = wanted;
+    quoteForm.addEventListener('invalid', e => {
+      const field = e.target;
+      field.setAttribute('aria-invalid', 'true');
+      const label = field.closest('label');
+      let msg = $('.error', label);
+      if (!msg) { msg = document.createElement('span'); msg.className = 'error'; label.append(msg); }
+      msg.textContent = field.validity.typeMismatch ? 'Enter a valid email address.' : 'This field is required.';
+    }, true);
+    quoteForm.addEventListener('input', e => {
+      if (!e.target.validity.valid) return;
+      e.target.removeAttribute('aria-invalid');
+      $('.error', e.target.closest('label'))?.remove();
+    });
+    quoteForm.addEventListener('submit', () => { $('.status').hidden = false; });
+    $('#copy').addEventListener('click', async e => {
+      const text = [...new FormData(quoteForm)].map(([k, v]) => `${k}: ${v}`).join('\n');
+      try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; }
+      catch { e.target.textContent = 'Copy is not available in this browser'; }
+    });
+  }
+
+  // Case checklist: count what is ready and copy the list
+  $$('.tick').forEach(list => {
+    const boxes = $$('input', list);
+    const count = $('.tick-count', list);
+    const update = () => { count.textContent = `${boxes.filter(b => b.checked).length} of ${boxes.length} ready`; };
+    list.addEventListener('change', update);
+    $('.tick-copy', list).addEventListener('click', async e => {
+      const text = boxes.map(b => `[${b.checked ? 'x' : ' '}] ${b.closest('label').textContent.trim()}`).join('\n');
+      try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; }
+      catch { e.target.textContent = 'Copy is not available in this browser'; }
+    });
+    update();
   });
 
   // A scan line passes over each heading once; the text itself is never hidden
@@ -638,7 +661,8 @@
     document.readyState === 'complete' ? fetchRest() : addEventListener('load', fetchRest);
   }
 
-  // Case builder
+  // Case builder, on the landing page only
+  if (!$('.planner')) return;
   const planner = $('.planner');
   const app = $('.app');
   const mouth = $('.mouth');
@@ -791,6 +815,9 @@
     $('#quote').scrollIntoView();
     Name.focus({ preventScroll: true });
   });
+  // links such as index.html?restoration=Denture#builder arrive with the type chosen
+  const start = new URLSearchParams(location.search).get('restoration');
+  if (types.has(start)) $$('[name="plan-type"]', planner).find(i => i.value === start).checked = true;
   app.hidden = false;
   $('.planner-off').remove();
   summarise();
