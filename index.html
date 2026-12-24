@@ -140,23 +140,32 @@
       <header class="head">
         <p class="eyebrow">Case builder</p>
         <h2>Sketch your case in seconds</h2>
-        <p>Tap the teeth, pick a restoration and shade, then send it straight to the quote form.</p>
+        <p>Tap teeth on the arch, choose a restoration and shade, then send it to the quote form.</p>
       </header>
       <noscript><p class="note">The case builder needs JavaScript. You can still describe your case in the quote form below.</p></noscript>
       <p class="planner-off note">Loading the case builder&hellip;</p>
       <div class="planner" hidden>
-        <div class="chart" role="group" aria-label="Tooth chart, FDI numbering">
-          <p>Upper</p>
-          <div class="jaw" data-jaw="upper"></div>
-          <div class="jaw" data-jaw="lower"></div>
-          <p>Lower</p>
+        <div class="chart">
+          <div class="quick" role="group" aria-label="Quick selection">
+            <button type="button" data-arch="upper" aria-pressed="false">Full upper</button>
+            <button type="button" data-arch="lower" aria-pressed="false">Full lower</button>
+            <button type="button" id="clear-plan">Clear</button>
+          </div>
+          <div class="mouth" role="group" aria-label="Tooth chart, FDI numbering">
+            <span class="side side-r" aria-hidden="true">Patient right</span>
+            <span class="side side-l" aria-hidden="true">Patient left</span>
+            <p class="counter" aria-hidden="true"><b id="count">0</b><span id="count-label">teeth selected</span></p>
+          </div>
         </div>
-        <fieldset class="options"><legend>Restoration</legend><label><input type="radio" name="plan-type" value="Zirconia crown or bridge" checked><span>Zirconia</span></label><label><input type="radio" name="plan-type" value="E.max restoration"><span>E.max</span></label><label><input type="radio" name="plan-type" value="PFM"><span>PFM</span></label><label><input type="radio" name="plan-type" value="Implant restoration"><span>Implant</span></label><label><input type="radio" name="plan-type" value="Denture"><span>Denture</span></label></fieldset>
-        <fieldset class="options shades"><legend>Shade (screen colours are only indicative)</legend><label><input type="radio" name="plan-shade" value="A1"><span><i style="background:#f3ead7"></i>A1</span></label><label><input type="radio" name="plan-shade" value="A2" checked><span><i style="background:#eddfc0"></i>A2</span></label><label><input type="radio" name="plan-shade" value="A3"><span><i style="background:#e4d0a8"></i>A3</span></label><label><input type="radio" name="plan-shade" value="B1"><span><i style="background:#f4eedd"></i>B1</span></label><label><input type="radio" name="plan-shade" value="B2"><span><i style="background:#ece0bd"></i>B2</span></label><label><input type="radio" name="plan-shade" value="C2"><span><i style="background:#d9cfb4"></i>C2</span></label></fieldset>
-        <div class="result">
-          <p id="summary" aria-live="polite"></p>
-          <button type="button" class="btn btn-ghost" id="clear-plan">Clear</button>
-          <button type="button" class="btn" id="use-plan">Add to quote form</button>
+        <div class="controls">
+          <fieldset class="options types"><legend><em>1</em> Restoration</legend><label><input type="radio" name="plan-type" value="Zirconia crown or bridge" checked><span><svg class="icon" aria-hidden="true"><use href="#i-tooth"/></svg>Zirconia</span></label><label><input type="radio" name="plan-type" value="E.max restoration"><span><svg class="icon" aria-hidden="true"><use href="#i-gem"/></svg>E.max</span></label><label><input type="radio" name="plan-type" value="PFM"><span><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>PFM</span></label><label><input type="radio" name="plan-type" value="Implant restoration"><span><svg class="icon" aria-hidden="true"><use href="#i-implant"/></svg>Implant</span></label><label><input type="radio" name="plan-type" value="Denture"><span><svg class="icon" aria-hidden="true"><use href="#i-denture"/></svg>Denture</span></label></fieldset>
+          <fieldset class="options shades"><legend><em>2</em> Shade</legend><label><input type="radio" name="plan-shade" value="A1"><span><i style="--shade:#f3ead7"></i>A1</span></label><label><input type="radio" name="plan-shade" value="A2" checked><span><i style="--shade:#eddfc0"></i>A2</span></label><label><input type="radio" name="plan-shade" value="A3"><span><i style="--shade:#e4d0a8"></i>A3</span></label><label><input type="radio" name="plan-shade" value="B1"><span><i style="--shade:#f4eedd"></i>B1</span></label><label><input type="radio" name="plan-shade" value="B2"><span><i style="--shade:#ece0bd"></i>B2</span></label><label><input type="radio" name="plan-shade" value="C2"><span><i style="--shade:#d9cfb4"></i>C2</span></label><p class="hint">Screen colours are only indicative.</p></fieldset>
+          <div class="result">
+            <p class="result-title">Your case</p>
+            <p id="summary" aria-live="polite"></p>
+            <ul class="picked" aria-label="Selected teeth. Press one to remove it."></ul>
+            <button type="button" class="btn" id="use-plan">Add to quote form <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
         </div>
       </div>
     </div>
