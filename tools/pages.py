@@ -8,6 +8,7 @@ so change them there and run this again. The text of each page is below.
 import datetime
 import html
 import json
+import math
 import pathlib
 import re
 from urllib.parse import quote
@@ -56,7 +57,6 @@ RESTORATIONS = [
             ("Monolithic or layered", "or ask us to suggest one"),
             ("Shade", "with a photo beside the shade tab for front teeth"),
             ("Contacts and bite", "how tight, and how much clearance you want"),
-            ("Opposing arch and bite record", "as scans or impressions"),
         ],
         faqs=[
             ("Monolithic or layered: how do I decide?", "Think about position and bite first. Monolithic is commonly used where force is high, and layered where appearance matters most. Send the case notes and we will raise any concern before we make it."),
@@ -77,10 +77,9 @@ RESTORATIONS = [
         ],
         send=[
             ("Implant system and platform", "brand, line and diameter for every site"),
-            ("Scan body used", "brand and type, if you are sending a scan"),
             ("Screw or cement retained", "and where you want the screw channel"),
             ("Soft tissue", "a scan or impression that shows the gum around the implant"),
-            ("Shade, opposing arch and bite", "as for any crown"),
+            ("Shade", "as for any crown"),
         ],
         faqs=[
             ("Which implant systems do you support?", "Tell us the system and platform when you ask for a quote. We confirm whether we can work with it before you send the case."),
@@ -104,7 +103,6 @@ RESTORATIONS = [
             ("Photos", "of the teeth beside a shade tab, without the patient's face or name"),
             ("Translucency and surface notes", "edge effects, texture and gloss"),
             ("A clear margin", "visible all the way round in the scan or impression"),
-            ("Opposing arch and bite record", "as scans or impressions"),
         ],
         faqs=[
             ("Why do you ask for the shade of the prepared tooth?", "Lithium disilicate lets light through, so a dark tooth underneath can change the final colour. Knowing that shade helps us choose a suitable material opacity."),
@@ -118,18 +116,17 @@ RESTORATIONS = [
         title="PFM Crowns & Bridges for Dentists and Labs | Meixiao Dental",
         description="Outsource porcelain-fused-to-metal crowns and bridges. Choose the margin and alloy, and see what to include in your prescription.",
         lead="A metal coping for support, with porcelain fired over it for appearance. Built to your shade and design notes.",
-        choose="Decide these <em>three things.</em>",
+        choose="Three ways <em>to order it.</em>",
         options=[
-            ("Unit or bridge", "Single crowns, or several units joined on one metal frame."),
-            ("Margin", "A metal collar or a porcelain margin. Tell us which you prefer for each tooth."),
-            ("Alloy", "Ask which alloy will be used, and tell us about any known metal allergy."),
+            ("Single crowns", "One tooth, front or back, with a metal coping under the porcelain."),
+            ("Bridges", "Several units joined on one metal frame."),
+            ("Porcelain margin", "Porcelain to the edge instead of a metal collar, so less metal shows at the gum. Often asked for on front teeth."),
         ],
         send=[
             ("Tooth numbers", "with abutments and pontics marked for bridges"),
             ("Margin design", "metal collar or porcelain, tooth by tooth if it differs"),
             ("Alloy preference", "and any metal the patient must avoid, without naming the patient"),
             ("Shade", "with photos for front teeth"),
-            ("Opposing arch and bite record", "as scans or impressions"),
         ],
         faqs=[
             ("When is PFM still a good choice?", "It is commonly used for bridges and for matching existing PFM work in the same mouth. The clinician decides what suits the case."),
@@ -149,7 +146,6 @@ RESTORATIONS = [
             ("Flexible partials", "Nylon that can clasp in a gum-like colour instead of metal, but is harder to adjust and reline."),
         ],
         send=[
-            ("Final impressions, models or scans", "of both arches"),
             ("Bite registration", "with the midline and smile line marked"),
             ("Tooth shade and shape", "and the gum shade"),
             ("Clasp positions", "for partial dentures"),
@@ -175,7 +171,6 @@ RESTORATIONS = [
         send=[
             ("Design drawing", "connector, clasps and rests, on paper or on the model photo"),
             ("Abutment teeth", "and any teeth with a doubtful outlook"),
-            ("Accurate model or scan", "of the arch, plus the opposing arch and bite"),
             ("Framework only or finished", "with teeth and acrylic"),
             ("Metal allergy", "if one is known, without naming the patient"),
         ],
@@ -201,7 +196,6 @@ RESTORATIONS = [
             ("How long it should serve", "for temporary work"),
             ("Design notes", "clasps and rests for frameworks, tooth numbers for crowns and bridges"),
             ("Shade", "for PMMA"),
-            ("Opposing arch and bite record", "as scans or impressions"),
         ],
         faqs=[
             ("Is PMMA a permanent material?", "It is mostly used for temporary restorations. How long one stays in the mouth is the clinician's decision."),
@@ -221,10 +215,8 @@ RESTORATIONS = [
             ("Mill", "The finished design is milled, then completed by a technician."),
         ],
         send=[
-            ("STL, PLY or OBJ files", "upper, lower and bite, named clearly"),
             ("A complete margin", "dry, visible and without gaps"),
             ("Neighbouring teeth", "scanned fully, including the contact areas"),
-            ("Scan body details", "for implant cases"),
             ("The prescription", "restoration, material, shade and date needed"),
         ],
         faqs=[
@@ -236,6 +228,131 @@ RESTORATIONS = [
 BY_IMAGE = {r["image"]: r for r in RESTORATIONS}
 RELATED = {"bridge": "emax pfm implant", "implant": "bridge disc emax", "emax": "bridge pfm disc", "pfm": "bridge framework emax",
            "denture": "framework peek implant", "framework": "denture peek pfm", "peek": "framework denture bridge", "disc": "bridge implant emax"}
+
+# glance: the strip under the headline. spots: teeth 1 to 16 of the upper arch lit for each option, posts are implants.
+# suits / instead: when to choose it, and when to look elsewhere (text, page). scan / cast: additions for each way of sending.
+DETAIL = {
+    "bridge": dict(
+        glance=[("Type", "Fixed"), ("Often used for", "Back teeth and bridges"), ("Metal-free", "Yes")],
+        spots=[("2 3 4 5 12 13 14 15", "", "Often molars and premolars"), ("6 7 8 9 10 11", "", "Often front teeth"), ("4 5 6 7 8 9 10 11 12 13", "", "Often front teeth and premolars")],
+        suits=["Single crowns on back teeth", "Bridges", "Heavier bites, as monolithic zirconia", "Patients who want no metal"],
+        instead=[("A single front tooth where appearance leads", "Compare E.max", "emax-restorations")]),
+    "implant": dict(
+        glance=[("Type", "Fixed, on implants"), ("Often used for", "One or more missing teeth"), ("We need", "System and platform")],
+        spots=[("3", "3", "Example: one implant, one crown"), ("3 4 5", "3 5", "Example: three teeth on two implants"), ("8", "8", "Example: a front site shaped for the gum line")],
+        suits=["One missing tooth", "Several missing teeth side by side", "Sites where a stock abutment does not follow the gum", "Implants placed at an angle"],
+        other="Check first",
+        instead=[("The implant brand is not known", "Ask us before you order", "contact"), ("The implant system is unusual", "Ask if we can work with it", "contact")],
+        scan=[("Scan body in place", "tell us its brand and type")], cast=[("Implant parts", "ask us which ones to include with the impression")]),
+    "emax": dict(
+        glance=[("Type", "Fixed"), ("Often used for", "Single teeth where appearance leads"), ("Metal-free", "Yes")],
+        spots=[("4 5 6 7 8 9 10 11 12 13", "", "Often front teeth and premolars"), ("3 4 5 12 13 14", "", "Often premolars and molars"), ("6 7 8 9 10 11", "", "Usually front teeth")],
+        suits=["Single crowns", "Veneers", "Inlays and onlays", "Front teeth that need translucency"],
+        instead=[("A long bridge or a very heavy bite", "Look at zirconia", "zirconia-crowns-bridges")]),
+    "pfm": dict(
+        glance=[("Type", "Fixed"), ("Often used for", "Crowns and bridges"), ("Metal-free", "No")],
+        spots=[("2 3 4 5 6 7 8 9 10 11 12 13 14 15", "", "Front or back teeth"), ("12 13 14", "", "Example: a three-unit bridge"), ("6 7 8 9 10 11", "", "Often front teeth")],
+        suits=["Single crowns", "Bridges", "Matching PFM work already in the mouth"],
+        instead=[("A known metal allergy", "Look at zirconia", "zirconia-crowns-bridges"), ("A front tooth that needs translucency", "Compare E.max", "emax-restorations")]),
+    "denture": dict(
+        glance=[("Type", "Removable"), ("Often used for", "A full arch or several missing teeth"), ("Materials", "Acrylic or flexible")],
+        spots=[("1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16", "", "The whole arch"), ("2 3 4 12 13 14", "", "Example: gaps on both sides"), ("4 5", "", "Example: a small gap that shows")],
+        suits=["A full arch without teeth", "Several gaps in one arch", "Partials that may need changes later, in acrylic", "Visible areas where metal clasps would show, in flexible"],
+        instead=[("A thinner, more rigid base", "Look at cobalt-chrome", "cobalt-chrome-frameworks")],
+        scan=[("Ridge and gum borders", "scanned fully")], cast=[("Final impressions", "with the borders clearly recorded")]),
+    "framework": dict(
+        glance=[("Type", "Removable or fixed"), ("Often used for", "Rigid partial dentures"), ("Metal-free", "No")],
+        spots=[("2 3 4 12 13 14 15", "", "Example: gaps on both sides"), ("3 4 5", "", "Example: a three-unit bridge"), ("2 3 4 12 13 14 15", "", "The metal part only, for your lab to finish")],
+        suits=["Partial dentures that need a thin, rigid base", "Mouths with healthy teeth to hold the clasps", "Labs that add the teeth and acrylic themselves"],
+        instead=[("A known metal allergy", "Look at PEEK", "peek-pmma-restorations"), ("Clasps that must not show", "Look at flexible dentures", "dentures")]),
+    "peek": dict(
+        glance=[("Type", "Removable or temporary"), ("Often used for", "Metal-free frameworks, temporaries"), ("Metal-free", "Yes")],
+        spots=[("2 3 4 12 13 14 15", "", "Example: gaps on both sides"), ("3 4 5", "", "Example: a temporary three-unit bridge"), ("6 7 8 9 10 11", "", "Example: checking the shape of front teeth")],
+        suits=["Partial dentures without metal, in PEEK", "Temporary crowns and bridges, in PMMA", "Checking shape and bite before the final material, in PMMA"],
+        instead=[("Very little space for the framework", "Look at cobalt-chrome", "cobalt-chrome-frameworks"), ("A final crown or bridge", "Look at zirconia", "zirconia-crowns-bridges")]),
+    "disc": dict(
+        glance=[("Type", "Design and milling"), ("Files", "STL, PLY or OBJ"), ("Often used by", "Clinics and labs that scan")],
+        suits=["Clinics with an intraoral scanner", "Labs with a model scanner", "Cases that should move without posting an impression"],
+        other="No scanner?",
+        instead=[("Clinics and labs without one", "Send impressions or models", "send-a-case")],
+        scan=[("Scan body in place", "for implant cases")]),
+}
+
+# finder: the filter on the restorations page. Best match first, with the reason shown on the card.
+NEEDS = [
+    ("front", "Front tooth", [("emax", "Lets light through, for a natural look on single front teeth."), ("bridge", "Choose layered or high-translucency zirconia."), ("pfm", "Often used to match PFM work next to it.")]),
+    ("back", "Back tooth", [("bridge", "Monolithic zirconia is often chosen for heavier bites."), ("pfm", "A metal coping supports the porcelain."), ("emax", "Inlays, onlays and single crowns with a moderate bite.")]),
+    ("bridge", "Bridge", [("bridge", "Often used for bridges, front and back."), ("pfm", "Several units on one metal frame."), ("implant", "When the bridge stands on implants.")]),
+    ("implant", "Implant", [("implant", "Crowns, bridges and custom abutments.")]),
+    ("removable", "Removable", [("denture", "Full or partial, in acrylic or flexible."), ("framework", "A thin, rigid metal base for a partial."), ("peek", "A partial framework without metal, in PEEK.")]),
+    ("temporary", "Temporary", [("peek", "PMMA crowns and bridges, or a try-in.")]),
+    ("nometal", "No metal", [("bridge", "Zirconia is a ceramic, with no metal coping."), ("emax", "Glass ceramic, for single teeth."), ("peek", "PEEK frameworks and PMMA temporaries."), ("denture", "Flexible partials can clasp without metal.")]),
+    ("files", "Design or milling only", [("disc", "Send scan files and tell us where to stop.")]),
+]
+
+# compare: general differences between materials. The number draws the bar, from 1 to 5.
+FIXED = [
+    ("Monolithic zirconia", "bridge", "zirconia-crowns-bridges", "Back teeth, bridges, heavier bites", (5, "Very high"), (2, "Lower"), "Yes", "One solid piece, so there is no porcelain layer to chip."),
+    ("High-translucency zirconia", "crown", "zirconia-crowns-bridges", "Front teeth and premolars", (4, "High"), (3, "Medium"), "Yes", "Gives up some strength to let more light through."),
+    ("Layered zirconia", "chewing", "zirconia-crowns-bridges", "Front teeth that need depth", (3, "Strong core, softer porcelain"), (4, "High"), "Yes", "The porcelain layer can chip under a heavy bite."),
+    ("E.max", "emax", "emax-restorations", "Single crowns, veneers, inlays, onlays", (3, "Medium"), (5, "Very high"), "Yes", "A dark tooth underneath can show through."),
+    ("PFM", "pfm", "pfm-crowns-bridges", "Crowns, bridges, matching older PFM", (3, "Strong core, softer porcelain"), (1, "Low"), "No", "A metal line may show at the gum."),
+    ("PMMA", "peek", "peek-pmma-restorations", "Temporary crowns, bridges and try-ins", (1, "Low"), (3, "Medium"), "Yes", "Meant for a limited time in the mouth."),
+]
+FIXED_HEAD = ["Often used for", "Strength", "Lets light through", "Metal-free", "Worth knowing"]
+REMOVABLE = [
+    ("Acrylic partial", "denture", "dentures", "Partials that may change later", (3, "Medium"), (4, "Easier"), "Often has metal clasps", "Usually thicker in the mouth than metal."),
+    ("Flexible partial", "denture", "dentures", "Small gaps in visible areas", (1, "Low, it bends"), (1, "Harder"), "Yes", "Clasps can be close to gum colour."),
+    ("Cobalt-chrome partial", "framework", "cobalt-chrome-frameworks", "Partials held by healthy teeth", (5, "Very high"), (2, "Limited"), "No", "Can be made thin, but clasps may show."),
+    ("PEEK partial", "peek", "peek-pmma-restorations", "Frameworks without metal", (3, "Medium"), (2, "Limited"), "Yes", "Light, but needs more thickness than metal."),
+]
+REMOVABLE_HEAD = ["Often used for", "Stiffness", "Later changes", "Metal-free", "Worth knowing"]
+
+# ---------------------------------------------------------------- drawings
+SHAPES = {  # chewing-side outlines in a 40 x 40 box, the same ones the case builder uses
+    "molar": (41, 43, "M8 3Q20 7 32 3Q38 5 37 13Q34 20 37 27Q38 36 31 37Q20 33 9 37Q2 36 3 27Q6 20 3 13Q2 5 8 3Z"),
+    "premolar": (33, 41, "M20 3Q37 3 37 14Q33 20 37 26Q37 37 20 37Q3 37 3 26Q7 20 3 14Q3 3 20 3Z"),
+    "canine": (31, 38, "M20 2Q37 11 37 24Q33 37 20 37Q7 37 3 24Q3 11 20 2Z"),
+    "incisor": (30, 33, "M5 8Q20 0 35 8Q39 14 34 28Q29 38 20 38Q11 38 6 28Q1 14 5 8Z"),
+}
+ROW = ["molar"] * 3 + ["premolar"] * 2 + ["canine"] + ["incisor"] * 2
+ROW += ROW[::-1]
+
+
+def arch(lit="", posts=""):
+    """An upper arch seen from below, with some teeth lit."""
+    path = [(200 - 165 * math.cos(math.pi * i / 400), 242 - 205 * math.sin(math.pi * i / 400)) for i in range(401)]
+    run = [0]
+    for a, b in zip(path, path[1:]):
+        run.append(run[-1] + math.dist(a, b))
+    widths = [SHAPES[k][0] for k in ROW]
+    scale, at, out = run[-1] / sum(widths), 0, []
+    for n, kind in enumerate(ROW, 1):
+        w, d, shape = SHAPES[kind]
+        mid = (at + w / 2) * scale
+        at += w
+        i = min(range(401), key=lambda i: abs(run[i] - mid))
+        (x, y), (x0, y0), (x1, y1) = path[i], path[max(i - 1, 0)], path[min(i + 1, 400)]
+        turn = math.degrees(math.atan2(y1 - y0, x1 - x0))
+        on = (" on" if str(n) in lit.split() else "") + (" post" if str(n) in posts.split() else "")
+        out.append(f'<g class="t{on}" data-n="{n}" transform="translate({x:.1f} {y:.1f}) rotate({turn:.1f}) scale({w / 40 * scale * .97:.3f} {d / 40:.3f}) translate(-20 -20)"><path d="{shape}"/><circle cx="20" cy="20" r="6"/></g>')
+    return "".join(out)
+
+
+def box_drawing():
+    """An open shipping box seen from above, with numbered layers."""
+    pads = "".join(f'<circle cx="{x}" cy="{y}" r="7"/>' for x in range(96, 510, 19) for y in range(96, 420, 19) if not (134 < x < 466 and 134 < y < 376))
+    marks = "".join(f'<g class="mark-n" transform="translate({x} {y})"><circle r="16"/><text y="6">{n}</text></g>' for n, x, y in [(1, 232, 172), (2, 438, 172), (3, 150, 150), (4, 98, 98)])
+    return f'''<svg class="drawing" viewBox="0 0 600 510" role="img" aria-label="An open box seen from above: a wrapped impression and a sealed bag with the prescription lie in a rigid inner box, with padding on all sides.">
+          <path class="flap" d="M84 84L120 20H480L516 84ZM84 426L120 490H480L516 426ZM84 84L20 120V390L84 426ZM516 84L580 120V390L516 426Z"/>
+          <rect class="carton" x="84" y="84" width="432" height="342"/><g class="pads">{pads}</g>
+          <rect class="inner" x="138" y="138" width="324" height="234" rx="10"/>
+          <rect class="wrapped" x="156" y="172" width="150" height="166" rx="26"/>
+          <g class="cast" transform="translate(166 188) scale(.32)">{arch()}</g><g class="cast" transform="translate(166 326) scale(.32 -.32)">{arch()}</g>
+          <rect class="bag" x="328" y="168" width="116" height="174" rx="8"/><path class="zip" d="M328 184h116"/><rect class="sheet-s" x="344" y="198" width="84" height="128"/>
+          <path class="lines" d="M354 216h42M354 234h64M354 248h64M354 262h50M354 284h64M354 298h38"/>{marks}
+        </svg>'''
+
 
 # ---------------------------------------------------------------- building blocks
 esc = html.escape
@@ -261,11 +378,14 @@ def faqs(items):
     return '<div class="faqs">' + "".join(f'<details name="faq"{" open" if i == 0 else ""}><summary>{esc(q)}</summary><div><p>{esc(a)}</p></div></details>' for i, (q, a) in enumerate(items)) + "</div>"
 
 
-def piece(r, size="third"):
+def piece(r, size="third", quote_link=False):
     name = esc(r["name"])
-    return f'''<article class="piece {size} {r["tone"]}">
-          <figure><img class="solid" src="assets/img/{r["image"]}.webp" alt="{name}, 3D illustration" width="900" height="900" loading="lazy" decoding="async"><img class="cad" src="assets/img/{r["image"]}-cad.webp" alt="" width="900" height="900" loading="lazy" decoding="async"></figure>
-          <div class="piece-text"><h3><a href="{r["slug"]}.html">{name}</a></h3><p>{esc(r["lead"])}</p><a class="more" href="{r["slug"]}.html" aria-label="Read about {name}">Read more {ARROW}</a></div>
+    needs = {key: [rank, why] for key, _, found in NEEDS for rank, (image, why) in enumerate(found) if image == r["image"]}
+    finder = f' data-needs="{esc(json.dumps(needs))}"' if quote_link else ""
+    ask = f'<a class="more" href="{contact_link(r)}" aria-label="Request a quote for {name}">Get a quote</a>' if quote_link else ""
+    return f'''<article class="piece {size} {r["tone"]}"{finder}>
+          <figure><img class="solid" src="assets/img/{r["image"]}.webp" alt="{name}, 3D illustration" width="900" height="900" loading="{"eager" if quote_link else "lazy"}" decoding="async"><img class="cad" src="assets/img/{r["image"]}-cad.webp" alt="" width="900" height="900" loading="lazy" decoding="async"></figure>
+          <div class="piece-text"><h3><a href="{r["slug"]}.html">{name}</a></h3><p>{esc(r["lead"])}</p><a class="more" href="{r["slug"]}.html" aria-label="Read about {name}">Read more {ARROW}</a>{ask}</div>
         </article>'''
 
 
@@ -299,18 +419,33 @@ def btn(url, text, line=False):
     return f'<a href="{url}" class="btn{" btn-line" if line else ""}">{text}{"" if line else " " + ARROW}</a>'
 
 
+def level(value):
+    """A cell with a bar for (1 to 5, words), or plain text."""
+    return f'<span class="level" style="--n:{value[0]}">{esc(value[1])}</span>' if isinstance(value, tuple) else esc(value)
+
+
+def table(kind, caption, heads, rows):
+    body_rows = "".join(f'<tr data-img="{img}" data-url="{url}.html"><th scope="row"><a class="text-link" href="{url}.html">{esc(name)}</a></th>' + "".join(f'<td data-label="{h}">{level(c)}</td>' for h, c in zip(heads, cells)) + "</tr>"
+                        for name, img, url, *cells in rows)
+    return f'<table class="materials" data-kind="{kind}"><caption>{caption}</caption><thead><tr><th scope="col">Material</th>{"".join(f"""<th scope="col">{h}</th>""" for h in heads)}</tr></thead><tbody>{body_rows}</tbody></table>'
+
+
+def pills(name, legend, options, checked):
+    return f'<fieldset class="pills"><legend>{legend}</legend>' + "".join(f'<label><input type="radio" name="{name}" value="{v}"{" checked" if v == checked else ""}><span>{esc(t)}</span></label>' for v, t in options) + "</fieldset>"
+
+
 pages = []
 
 
-def page(slug, title, description, body, trail, extra=None, index=True, base=""):
+def page(slug, title, description, body, trail, extra=None, index=True, base="", under=""):
     url = SITE + slug + ".html"
     graph = [{"@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": i, "name": n, "item": SITE + ("" if u == "index.html" else u) if u else url} for i, (n, u) in enumerate(trail, 1)]}]
     graph += extra or []
     header = HEADER.replace(f'href="{slug}.html"', f'href="{slug}.html" aria-current="page"')
-    if any(r["slug"] == slug for r in RESTORATIONS):
-        header = header.replace('href="restorations.html"', 'href="restorations.html" aria-current="true"')
-    dock = "" if slug in ("contact", "404") else f'<div class="dock" aria-label="Quick actions" role="group"><a href="index.html#builder" class="btn btn-line">Build case</a><a href="contact.html" class="btn">Request a quote</a></div>\n'
+    if under:
+        header = header.replace(f'href="{under}.html"', f'href="{under}.html" aria-current="true"')
+    dock = "" if slug in ("contact", "404", "prescription-form") else f'<div class="dock" aria-label="Quick actions" role="group"><a href="index.html#builder" class="btn btn-line">Build case</a><a href="contact.html" class="btn">Request a quote</a></div>\n'
     meta = f'<link rel="canonical" href="{url}">' if index else '<meta name="robots" content="noindex">'
     data = f'\n  <script type="application/ld+json">{json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)}</script>' if index else ""
     text = f'''<!DOCTYPE html>
@@ -369,23 +504,49 @@ for r in RESTORATIONS:
     second = btn("send-a-case.html", "How to send it", True) if r.get("planner") is False else btn(f'index.html?restoration={quote(r["service"])}#builder', "Build your case", True)
     body = hero([HOME, ("Restorations", "restorations.html"), (r["name"], None)], "Restorations", r["h1"], esc(r["lead"]),
                 btn(contact_link(r), "Request a quote") + second, visual)
-    body += section(head("The options", r["choose"]) + cards(r["options"]) + (f'<p class="mark">{esc(r["note"])}</p>' if r.get("note") else ""))
-    body += section(f'<div class="split">{head("Your prescription", "What to send <em>with the case.</em>", "Complete details at the start mean fewer questions later. Please leave out patient names.")}<div>{checks(r["send"])}</div></div>', "night")
-    body += section(f'<div class="faq-grid">{head("Questions", "Good to know <em>first.</em>")}{faqs(r["faqs"] + [("How long does it take?", "It depends on the restoration, the number of units and shipping distance. We confirm the date with your quote.")])}</div>', "", "faq")
+    d = DETAIL[r["image"]]
+    glance = d["glance"] + [("Send as", "Scans or impressions" if r["image"] != "disc" else "Scan files"), ("Turnaround", "Confirmed with your quote")]
+    body += '\n  <div class="glance light"><dl class="wrap">' + "".join(f"<div><dt>{a}</dt><dd>{esc(b)}</dd></div>" for a, b in glance) + "</dl></div>"
+    note = f'<p class="mark">{esc(r["note"])}</p>' if r.get("note") else ""
+    if "spots" in d:
+        choices = "".join(f'''<label><input type="radio" name="spot" data-teeth="{teeth}" data-posts="{posts}" data-say="{esc(say)}"{" checked" if n == 0 else ""}><span><b>{esc(t)}</b>{esc(text)}</span></label>'''
+                          for n, ((t, text), (teeth, posts, say)) in enumerate(zip(r["options"], d["spots"])))
+        teeth, posts, say = d["spots"][0]
+        options = f'''<div class="spots"><fieldset><legend class="sr">Choose an option to see where it is used</legend>{choices}</fieldset>
+        <figure class="map"><svg viewBox="0 8 400 262" aria-hidden="true">{arch(teeth, posts)}</svg><figcaption role="status">{esc(say)}</figcaption></figure></div>'''
+    else:
+        options = cards(r["options"])
+    suits = "".join(f"<li><span>{esc(t)}</span></li>" for t in d["suits"])
+    instead = "".join(f'<li><span>{esc(t)}: <a class="text-link" href="{u}.html">{link}</a></span></li>' for t, link, u in d["instead"])
+    body += section(head("The options", r["choose"]) + options + f'''<div class="duo fit"><div class="panel"><h3>Suits</h3><ul class="checks">{suits}</ul></div>
+        <div class="panel other"><h3>{d.get("other", "Consider something else for")}</h3><ul class="checks">{instead}</ul><p>The clinician decides what suits the patient.</p></div></div>''' + note)
+    scan = checks([("Upper and lower scans", "STL, PLY or OBJ"), ("Bite scan", "with the teeth fully closed")] + d.get("scan", []))
+    cast = checks([("Impressions or models", "of both arches, disinfected"), ("Bite record", "packed so it cannot bend")] + d.get("cast", []))
+    body += section(f'''<div class="split">{head("Your prescription", "What to send <em>with the case.</em>", "Complete details at the start mean fewer questions later. Please leave out patient names.")}<div><h3 class="sub">Every case</h3>{checks(r["send"])}</div></div>
+      <div class="duo ways"><div class="panel"><h3>With a scan</h3>{scan}<a class="more" href="send-a-case.html?type=digital#steps">Steps for scan files {ARROW}</a></div>
+        <div class="panel"><h3>With an impression</h3>{cast}<a class="more" href="send-a-case.html?type=physical#steps">Steps for impressions {ARROW}</a></div></div>
+      <p class="mark"><a class="text-link" href="prescription-form.html">Open the prescription form</a> to fill in, print or save.</p>''', "night")
+    body += section(f'<div class="faq-grid">{head("Questions", "Good to know <em>first.</em>")}{faqs(r["faqs"] + [("How long does it take?", "It depends on the restoration, the number of units and shipping distance. We confirm the date with your quote.")])}</div>', "light", "faq")
     body += section(head("Often sent together", "Related <em>restorations.</em>") + '<div class="gallery">' + "".join(piece(BY_IMAGE[k]) for k in RELATED[r["image"]].split()) + "</div>")
     page(r["slug"], r["title"], r["description"], body, [HOME, ("Restorations", "restorations.html"), (r["name"], None)],
-         [{"@type": "Service", "name": r["name"], "description": r["description"], "provider": {"@id": SITE + "#org", "@type": "Organization", "name": "Meixiao Dental", "url": SITE}}])
+         [{"@type": "Service", "name": r["name"], "description": r["description"], "provider": {"@id": SITE + "#org", "@type": "Organization", "name": "Meixiao Dental", "url": SITE}}], under="restorations")
 
 # ---------------------------------------------------------------- all restorations
 trail = [HOME, ("Restorations", None)]
-body = hero(trail, "Restorations", "Everything we make, <em>in one place.</em>", "Fixed, removable and digital work from one laboratory. Choose a restoration to see the options and what to send with it.",
-            btn("contact.html", "Request a quote") + btn("index.html#builder", "Build your case", True), frame("milled", "Milling disc holding seven crowns"))
-body += section(head("Eight categories", "Choose a <em>restoration.</em>") + '<div class="gallery">' + "".join(piece(r, "quarter") for r in RESTORATIONS) + "</div>")
-rows = [("Strength for back teeth", "Monolithic zirconia", "zirconia-crowns-bridges"), ("Appearance for front teeth", "E.max or layered zirconia", "emax-restorations"),
-        ("A tooth on an implant", "Implant crown and abutment", "implant-restorations"), ("Several missing teeth, removable", "Denture or cobalt-chrome partial", "dentures"),
-        ("A metal-free framework", "PEEK", "peek-pmma-restorations"), ("A temporary restoration", "PMMA", "peek-pmma-restorations")]
-body += section(f'<div class="split">{head("Starting points", "Not sure <em>which one?</em>", "These are common starting points. The clinician decides what suits the patient.")}<ul class="checks">'
-                + "".join(f'<li><span><b>{a}</b>: <a class="text-link" href="{u}.html">{b}</a></span></li>' for a, b, u in rows) + "</ul></div>", "night")
+body = f'''
+  <section class="page-hero finder">
+    <div class="wrap">
+      {crumbs(trail)}
+      <p class="kicker">Restorations</p><h1>Which restoration <em>do you need?</em></h1>
+      {pills("need", "Show what suits", [("all", "Show all")] + [(k, t) for k, t, _ in NEEDS], "all")}
+      <p class="found" role="status">Everything we make, in eight categories.</p>
+    </div>
+  </section>'''
+body += section('<h2 class="sr">Restorations</h2><div class="gallery shelf">' + "".join(piece(r, "quarter", True) for r in RESTORATIONS) + "</div>")
+body += section(head("Side by side", "Compare two <em>materials.</em>", "General differences, not test results. The clinician decides what suits the patient.")
+                + '<div class="versus" hidden></div><details class="all-materials"><summary>See every material in one table</summary><div>'
+                + table("Crowns and bridges", "Crowns and bridges", FIXED_HEAD, FIXED) + table("Removable", "Removable partials", REMOVABLE_HEAD, REMOVABLE)
+                + '</div></details><p class="mark">Still unsure? <a class="text-link" href="contact.html?service=Several%20%2F%20not%20sure">Describe the case</a> and ask us.</p>', "night", "compare")
 page("restorations", "Dental Restorations We Make for Dentists & Labs | Meixiao Dental", "Zirconia, E.max, PFM, implant restorations, dentures, cobalt-chrome, PEEK and PMMA from one outsourcing dental laboratory. Compare and choose.", body, trail)
 
 # ---------------------------------------------------------------- clinics
@@ -429,22 +590,99 @@ page("for-labs", "Outsourcing Partner for Dental Laboratories | Meixiao Dental",
 
 # ---------------------------------------------------------------- sending a case
 trail = [HOME, ("Send a case", None)]
-body = hero(trail, "Send a case", "Ready the case once. <em>Send it once.</em>", "What to prepare for a digital or a physical case, and a checklist to tick off before it leaves you.",
-            btn("#checklist", "Open the checklist") + btn("contact.html", "Request a quote", True), frame("bridge", "Three-unit bridge"))
-body += section(head("Two ways to send", "Scan files or <em>impressions.</em>") + '<div class="duo">'
-                + "<div class=\"panel\"><h3>Digital case</h3>" + checks([("STL, PLY or OBJ", "upper, lower and bite"), ("Check the scan first", "margins complete, no holes near the preparation"), ("Name files clearly", "with your case number, not the patient's name"), ("Request a quote", "we reply with the upload method")]) + "</div>"
-                + "<div class=\"panel\"><h3>Physical case</h3>" + checks([("Disinfect", "impressions and models, following your own protocol"), ("Pack firmly", "a rigid box with padding, and nothing loose"), ("Include the prescription", "in a sealed bag inside the box"), ("Ask for the address first", "we confirm where to ship before you send")]) + "</div></div>")
-items = ["Case number (no patient name)", "Restoration type and material for each tooth", "Tooth numbers, with abutments and pontics marked", "Shade, plus photos for front teeth",
-         "Upper and lower arch, scan or impression", "Bite record", "Implant system, platform and scan body, if it applies", "Margin, contact and bite preferences", "Date you need it", "Contact person for questions"]
-body += section(f'<div class="split">{head("Checklist", "Before it <em>leaves you.</em>", "Tick what is ready. Nothing here is sent or saved.")}<div class="tick">'
-                + "".join(f'<label><input type="checkbox"><span>{i}</span></label>' for i in items)
-                + '<div class="tick-foot"><p class="tick-count" role="status"></p><button type="button" class="chip tick-copy">Copy the checklist</button></div></div></div>', "light", "checklist")
-body += section('<div class="split">' + head("What happens next", "After you <em>press send.</em>") + '<ol class="steps">'
+FORM_LINK = '<a class="text-link" href="prescription-form.html">prescription form</a>'
+ROUTES = {
+    "digital": ("I have scan files", "STL, PLY or OBJ", '<path d="M14 6h14l8 8v28H14zM28 6v8h8"/><path d="M20 30l5-9 5 9zM20 30l5 4 5-4"/>', [
+        ("Check the scan", "The prepared tooth, its neighbours and the opposing arch are complete. No holes near the margin, and the bite closes."),
+        ("Export and name the files", "Save as STL, PLY or OBJ. Name each file with your case number, never the patient's name."),
+        ("Fill in the prescription", f"Use our {FORM_LINK}, then save it as a PDF next to the scans."),
+        ("Request a quote", 'Send the details through the <a class="text-link" href="contact.html">contact page</a>. We reply with price, turnaround and how to upload the files.')]),
+    "physical": ("I have impressions or models", "Sent by courier", '<path d="M6 16l18-9 18 9v18l-18 9-18-9zM6 16l18 9 18-9M24 25v18"/>', [
+        ("Disinfect and wrap", "Follow your own protocol, then wrap each impression or model separately."),
+        ("Bag the prescription", f"Print our {FORM_LINK} and seal it in a bag, so it stays dry."),
+        ("Use a rigid inner box", "Put both inside. Nothing should move when you shake it."),
+        ("Pad every side", "Put the inner box in a shipping carton with padding all round."),
+        ("Ask for the address, then ship", 'Request a quote through the <a class="text-link" href="contact.html">contact page</a>. We confirm where to send the box. Keep the tracking number.')]),
+}
+FILES = [("1042-upper.stl", 1), ("1042-lower.stl", 1), ("1042-bite.stl", 1), ("1042-prescription.pdf", 1), ("patient-name.stl", 0)]
+files = "".join(f'<li class="{"" if ok else "no"}"><span>{name}</span><small>{"Ready" if ok else "Do not use names"}</small></li>' for name, ok in FILES)
+VISUAL = {
+    "digital": f'<div class="files"><p>Case 1042 <small>Example</small></p><ul>{files}</ul></div>',
+    "physical": box_drawing(),
+}
+choices = "".join(f'''<label><input type="radio" name="route" value="{key}"{" checked" if key == "digital" else ""}><span><svg viewBox="0 0 48 48" aria-hidden="true">{icon}</svg><b>{title}</b><small>{small}</small></span></label>''' for key, (title, small, icon, _) in ROUTES.items())
+body = f'''
+  <section class="page-hero route-hero">
+    <div class="wrap">
+      {crumbs(trail)}
+      <div class="split"><div><p class="kicker">Send a case</p><h1>What are you <em>sending us?</em></h1><p class="lead">Choose one, and the steps and checklist below follow.</p></div>
+        <fieldset class="routes"><legend class="sr">What are you sending?</legend>{choices}</fieldset></div>
+    </div>
+  </section>'''
+steps = ""
+for key, (title, _, _, todo) in ROUTES.items():
+    items = "".join(f'<li><p class="num">{n:02}</p><h3>{t}</h3><p>{text}</p></li>' for n, (t, text) in enumerate(todo, 1))
+    heading = "From scan file <em>to upload.</em>" if key == "digital" else "Packed so it <em>arrives intact.</em>"
+    steps += f'''<div class="route" data-route="{key}">{head("Scan files" if key == "digital" else "Impressions and models", heading)}
+        <div class="route-grid"><div class="route-view">{VISUAL[key]}</div><ol class="steps">{items}</ol></div></div>'''
+body += section(steps, "light", "steps")
+READY = [("", "Case number (no patient name)"), ("", "Restoration type and material for each tooth"), ("", "Tooth numbers, with abutments and pontics marked"), ("", "Shade, plus photos for front teeth"),
+         ("digital", "Upper and lower scans, complete at the margin"), ("digital", "Bite scan"), ("digital", "Implant system, platform and scan body, if it applies"),
+         ("physical", "Impressions or models, disinfected and wrapped"), ("physical", "Bite record"), ("physical", "Implant system, platform and parts, if it applies"), ("physical", "Rigid inner box, with padding on every side"),
+         ("", "Margin, contact and bite preferences"), ("", "Date you need it"), ("", "Contact person for questions")]
+body += section(f'<div class="split"><div>{head("Checklist", "Before it <em>leaves you.</em>", "Tick what is ready. Nothing here is sent or saved.")}<p class="form-link">{btn("prescription-form.html", "Open the prescription form", True)}</p></div><div class="tick">'
+                + "".join(f'<label{f""" data-route="{route}" """.rstrip() if route else ""}><input type="checkbox"><span>{text}</span></label>' for route, text in READY)
+                + '<div class="tick-foot"><p class="tick-count" role="status"></p><button type="button" class="chip tick-copy">Copy the checklist</button></div></div></div>', "night", "checklist")
+body += section('<div class="split">' + head("What happens next", "Once we have <em>your case.</em>") + '<ol class="steps">'
                 + "".join(f'<li><p class="num">{i:02}</p><h3>{t}</h3><p>{d}</p></li>' for i, (t, d) in enumerate([
                     ("Review &amp; quote", "We check the files, confirm materials, price and turnaround, and raise any questions before we start."),
                     ("Design &amp; manufacture", "Technicians design, mill or cast, then finish and stain each restoration."),
-                    ("Quality check &amp; delivery", "After quality control, your case is packed and sent with tracking.")], 1)) + "</ol></div>", "night")
-page("send-a-case", "How to Send a Dental Case: Scans or Impressions | Meixiao Dental", "How to prepare scan files or impressions for our dental laboratory, with a checklist to tick off before your case leaves the practice or lab.", body, trail)
+                    ("Quality check &amp; delivery", "After quality control, your case is packed and sent with tracking.")], 1)) + "</ol></div>")
+page("send-a-case", "How to Send a Dental Case: Scans or Impressions | Meixiao Dental", "Steps for sending scan files or impressions to our dental laboratory, with a packing guide, a checklist and a prescription form to print.", body, trail)
+
+# ---------------------------------------------------------------- prescription form
+trail = [HOME, ("Send a case", "send-a-case.html"), ("Prescription form", None)]
+
+
+def field(label, wide=""):
+    return f'<label class="{wide}"><span>{label}</span><input type="text"></label>'
+
+
+def boxes(label, options, wide="wide"):
+    return f'<fieldset class="{wide}"><legend>{label}</legend>' + "".join(f'<label><input type="checkbox"><span>{o}</span></label>' for o in options) + "</fieldset>"
+
+
+def teeth_row(numbers):
+    return "".join(f'<label><input type="checkbox" aria-label="Tooth {n}"><span>{n}</span></label>' for n in numbers)
+
+
+UPPER = [*range(18, 10, -1), *range(21, 29)]
+LOWER = [*range(48, 40, -1), *range(31, 39)]
+body = f'''
+  <section class="page-hero sheet-hero">
+    <div class="wrap">{crumbs(trail)}<h1>Prescription <em>form.</em></h1><p class="lead">Fill it in here, or print it blank and write by hand. Nothing you type is sent or saved by this website.</p>
+      <div class="actions"><button type="button" class="btn" data-print>Print or save as PDF</button><button type="reset" form="rx" class="btn btn-line">Clear the form</button></div></div>
+  </section>
+  <section class="section light sheet-wrap">
+    <form class="sheet" id="rx" autocomplete="off">
+      <header><b>Meixiao Dental Laboratory</b><span>Case prescription</span></header>
+      <p class="warn">Do not write the patient's name. Use your own case number.</p>
+      <div class="fields">
+        {field("Case number")}{field("Date")}{field("Date needed")}
+        {field("Clinic or laboratory")}{field("Contact person")}{field("Email or phone")}
+        {boxes("Restoration", ["Zirconia, monolithic", "Zirconia, layered", "E.max", "PFM", "Implant", "Denture", "Cobalt-chrome", "PEEK", "PMMA"])}
+        <fieldset class="wide teeth"><legend>Teeth (FDI numbers)</legend><div>{teeth_row(UPPER)}</div><div>{teeth_row(LOWER)}</div></fieldset>
+        {field("Abutments and pontics", "two")}{field("Shade")}
+        {field("Shade of the prepared tooth")}{field("Margin")}{field("Contacts and bite clearance")}
+        {field("Implant system")}{field("Platform")}{field("Scan body")}
+        {boxes("Enclosed", ["Upper scan", "Lower scan", "Bite scan", "Upper impression or model", "Lower impression or model", "Bite record", "Photos", "Implant parts"])}
+        {boxes("Stage", ["Finish", "Try-in first", "Framework only", "Design only"])}
+        <label class="wide"><span>Notes</span><textarea rows="4"></textarea></label>
+        {field("Prescribed by", "two")}{field("Signature")}
+      </div>
+    </form>
+  </section>'''
+page("prescription-form", "Dental Lab Prescription Form to Print | Meixiao Dental", "A one-page dental laboratory prescription form. Fill it in on screen, print it or save it as a PDF to send with your case.", body, trail, under="send-a-case")
 
 # ---------------------------------------------------------------- contact
 trail = [HOME, ("Contact", None)]
@@ -478,7 +716,7 @@ body = f'''
         <h2>Patient information</h2>
         <p>Please do not include patient names, dates of birth or photos that show a patient's face. Use your own case number.</p>
         <h2>Cookies and tracking</h2>
-        <p>This website sets no cookies of its own and has no advertising or analytics trackers. The case builder and the checklist work in your browser and are not saved.</p>
+        <p>This website sets no cookies of its own and has no advertising or analytics trackers. The case builder, the checklist and the prescription form work in your browser, and what you enter there is not saved by us.</p>
         <h2>Other companies involved</h2>
         <p>The website is hosted on GitHub Pages, and its fonts load from Google Fonts. Your browser sends both of them technical details, such as your IP address, to load the page. Their own privacy policies explain how they use this.</p>
         <h2>Your choices</h2>

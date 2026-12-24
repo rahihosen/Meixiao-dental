@@ -633,17 +633,121 @@
 
   // Case checklist: count what is ready and copy the list
   $$('.tick').forEach(list => {
-    const boxes = $$('input', list);
+    // only the lines for the chosen way of sending count
+    const boxes = () => $$('input', list).filter(b => !b.closest('[hidden]'));
     const count = $('.tick-count', list);
-    const update = () => { count.textContent = `${boxes.filter(b => b.checked).length} of ${boxes.length} ready`; };
+    const update = () => { count.textContent = `${boxes().filter(b => b.checked).length} of ${boxes().length} ready`; };
     list.addEventListener('change', update);
     $('.tick-copy', list).addEventListener('click', async e => {
-      const text = boxes.map(b => `[${b.checked ? 'x' : ' '}] ${b.closest('label').textContent.trim()}`).join('\n');
+      const text = boxes().map(b => `[${b.checked ? 'x' : ' '}] ${b.closest('label').textContent.trim()}`).join('\n');
       try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; }
       catch { e.target.textContent = 'Copy is not available in this browser'; }
     });
     update();
   });
+
+  // Browsers put choices back when a visitor returns, so each choice is applied on arrival too
+  const onChoice = (inputs, apply) => {
+    const run = () => { const now = inputs.find(i => i.checked); if (now) apply(now); };
+    inputs.forEach(i => i.addEventListener('change', run));
+    addEventListener('pageshow', run);
+    run();
+  };
+
+  // Send a case: scan files or impressions
+  const routes = $$('[name="route"]');
+  if (routes.length) {
+    const asked = routes.find(i => i.value === new URLSearchParams(location.search).get('type'));
+    if (asked) asked.checked = true;
+    onChoice(routes, now => {
+      $$('[data-route]').forEach(el => { el.hidden = el.dataset.route !== now.value; });
+      $$('.tick').forEach(list => list.dispatchEvent(new Event('change')));
+    });
+  }
+
+  // Restoration pages: each option lights the teeth it is often used on
+  const spots = $$('[name="spot"]');
+  if (spots.length) onChoice(spots, now => {
+    const on = now.dataset.teeth.split(' ');
+    const posts = now.dataset.posts.split(' ');
+    $$('.map .t').forEach(t => {
+      t.classList.toggle('on', on.includes(t.dataset.n));
+      t.classList.toggle('post', posts.includes(t.dataset.n));
+    });
+    const say = $('.map figcaption');
+    if (say.textContent !== now.dataset.say) say.textContent = now.dataset.say;
+  });
+
+  // Restoration finder: best match first, with the reason on the card
+  const needs = $$('[name="need"]');
+  if (needs.length) {
+    const shelf = $('.shelf');
+    const found = $('.found');
+    const all = found.textContent;
+    const cards = $$('.piece', shelf).map((el, i) => ({ el, i, needs: JSON.parse(el.dataset.needs) }));
+    onChoice(needs, ({ value, nextElementSibling: label }) => {
+      const rank = c => c.needs[value]?.[0] ?? c.i;
+      const shown = cards.filter(c => value === 'all' || c.needs[value]);
+      cards.forEach(c => {
+        c.el.hidden = !shown.includes(c);
+        $('.why', c.el)?.remove();
+        if (!c.needs[value]) return;
+        const why = document.createElement('p');
+        why.className = 'why';
+        why.textContent = c.needs[value][1];
+        $('h3', c.el).after(why);
+      });
+      shelf.append(...[...cards].sort((a, b) => rank(a) - rank(b)).map(c => c.el));
+      shelf.classList.toggle('few', value !== 'all');
+      const text = value === 'all' ? all : `${label.textContent}: ${shown.length} ${shown.length === 1 ? 'match' : 'matches, best first'}.`;
+      if (found.textContent !== text) found.textContent = text;
+    });
+  }
+
+  // Compare two materials, read from the tables below it
+  const versus = $('.versus');
+  if (versus) {
+    const tables = $$('.materials');
+    const make = (tag, props = {}, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
+    const kinds = make('fieldset', { className: 'pills' }, make('legend', { textContent: 'Type of work' }), ...tables.map((t, i) =>
+      make('label', {}, make('input', { type: 'radio', name: 'kind', value: i, checked: i === 0 }), make('span', { textContent: t.dataset.kind }))));
+    const board = make('div', { className: 'board' });
+    versus.append(kinds, board);
+    versus.hidden = false;
+    onChoice($$('input', kinds), ({ value }) => {
+      const rows = $$('tbody tr', tables[value]);
+      const names = rows.map(r => $('th', r).textContent);
+      const heads = $$('thead th', tables[value]).slice(1).map(h => h.textContent);
+      const pickers = ['First material', 'Second material'].map((title, side) => {
+        const select = make('select', { ariaLabel: title }, ...names.map(n => new Option(n)));
+        select.selectedIndex = side ? Math.min(3, rows.length - 1) : 0;
+        return select;
+      });
+      const pictures = pickers.map(() => make('img', { alt: '', width: 900, height: 900 }));
+      const titles = pickers.map(() => make('b', { ariaHidden: 'true' })); // phones: the full name, as the narrow list cuts it off
+      const links = pickers.map(() => make('a', { className: 'more', textContent: 'Read more' }));
+      const lines = heads.map(h => ({ cells: pickers.map(() => make('td')), h }));
+      const fill = () => pickers.forEach((select, side) => {
+        const row = rows[select.selectedIndex];
+        pictures[side].src = `assets/img/${row.dataset.img}.webp`;
+        titles[side].textContent = select.value;
+        links[side].href = row.dataset.url;
+        links[side].ariaLabel = `Read more about ${select.value}`;
+        $$('td', row).forEach((td, i) => lines[i].cells[side].replaceChildren(...[...td.childNodes].map(n => n.cloneNode(true))));
+        // the same material cannot be on both sides
+        [...pickers[1 - side].options].forEach((o, i) => { o.disabled = i === select.selectedIndex; });
+      });
+      pickers.forEach(select => select.addEventListener('change', fill));
+      board.replaceChildren(make('table', {},
+        make('thead', {}, make('tr', {}, make('td'), ...pickers.map((select, side) => make('th', { scope: 'col' }, pictures[side], titles[side], select)))),
+        make('tbody', {}, ...lines.map(l => make('tr', {}, make('th', { scope: 'row', textContent: l.h }), ...l.cells)),
+          make('tr', { className: 'links-row' }, make('td'), ...links.map(a => make('td', {}, a))))));
+      fill();
+    });
+  }
+
+  // Prescription form
+  $('[data-print]')?.addEventListener('click', () => print());
 
   // A scan line passes over each heading once; the text itself is never hidden
   if (!calm && 'IntersectionObserver' in window) {
