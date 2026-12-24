@@ -256,7 +256,7 @@ void main(){
   frag=vec4(pow(clamp(col,0.,1.),vec3(1./1.18)),1.);
 }`;
 
-// name: [scene, size, yaw, pitch, distance, floor, lookAt]
+// name: [scene, size, yaw, pitch, distance, floor, lookAt, finished view only]
 const SHOTS = {
   crown:     [0, 1100, .5, .38, 5.7, -.82, .08],
   bridge:    [1, 900, .28, .48, 7.7, -.8, 0],
@@ -267,7 +267,10 @@ const SHOTS = {
   framework: [6, 900, .3, .85, 8.2, -.45, 0],
   peek:      [7, 900, -.38, .8, 8.2, -.45, 0],
   disc:      [8, 900, .3, .78, 9.2, -.42, 0],
-  block:     [9, 900, .6, .3, 7.8, -1.02, 0]
+  block:     [9, 900, .6, .3, 7.8, -1.02, 0],
+  chewing:   [0, 900, -.7, 1.02, 5.2, -.82, .1, true],
+  nesting:   [8, 900, -.5, .5, 8.4, -.42, 0, true],
+  milled:    [8, 900, .15, 1.2, 6.4, -.42, 0, true]
 };
 
 const SS = 2; // supersampling
@@ -288,9 +291,9 @@ function run() {
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);
   const u = n => gl.getUniformLocation(prog, n);
-  for (const [name, [scene, size, yaw, pitch, dist, floor, look]] of Object.entries(SHOTS)) {
+  for (const [name, [scene, size, yaw, pitch, dist, floor, look, single]] of Object.entries(SHOTS)) {
     if (only.length && !only.includes(name)) continue;
-    for (const cad of [0, 1]) {
+    for (const cad of single ? [0] : [0, 1]) {
       const px = size * SS;
       gl.canvas.width = gl.canvas.height = px;
       gl.viewport(0, 0, px, px);

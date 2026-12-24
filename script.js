@@ -579,19 +579,6 @@
     $$('[data-compare]').forEach(o => o.setAttribute('aria-pressed', o === b));
   }));
 
-  // Production journey: the picture follows the step being read
-  const shots = $$('.journey-stage img');
-  const steps = $$('.steps li');
-  if ('IntersectionObserver' in window) {
-    const reading = new IntersectionObserver(entries => entries.forEach(e => {
-      if (!e.isIntersecting) return;
-      const n = Number(e.target.dataset.step);
-      shots.forEach((img, i) => img.classList.toggle('on', i === n));
-      steps.forEach((li, i) => li.classList.toggle('on', i <= n));
-    }), { rootMargin: '-45% 0px -45% 0px' });
-    steps.forEach(li => reading.observe(li));
-  }
-
   // Material tabs, with arrow-key support
   const tabs = $$('[role="tab"]');
   const pick = tab => tabs.forEach(t => {
@@ -642,7 +629,7 @@
       e.target.classList.add('in');
       seen.unobserve(e.target);
     }), { threshold: .08 });
-    $$('.head, .piece, .audience > *, .explorer, .ledger li, .faqs, .form, .app, .compare, .statement, .index').forEach(el => {
+    $$('.head, .piece, .audience > *, .explorer, .ledger li, .faqs, .form, .app, .compare, .statement, .steps li').forEach(el => {
       el.classList.add('reveal');
       el.addEventListener('animationend', ev => { if (ev.target === el) el.classList.remove('reveal', 'in'); });
       seen.observe(el);
@@ -653,7 +640,7 @@
   const planner = $('.planner');
   const app = $('.app');
   const mouth = $('.mouth');
-  const picked = new Set();
+  const picked = new Map(); // tooth number -> restoration
   const teeth = new Map();
   const jaws = {
     upper: [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28],
@@ -702,51 +689,105 @@
     });
   });
 
+  const types = new Map($$('[name="plan-type"]', planner).map(input => {
+    const label = input.closest('label');
+    return [input.value, { short: label.textContent.trim(), tone: label.className }];
+  }));
   const chosen = name => $(`input[name="${name}"]:checked`, planner).value;
   const summary = $('#summary');
   const use = $('#use-plan');
-  const chips = $('.picked');
-  const sorted = () => [...picked].sort((a, b) => a - b);
+  const groups = $('.picked');
+  const system = $('#plan-system');
+  const date = $('#plan-date');
+  const count = n => `${n} ${n === 1 ? 'tooth' : 'teeth'}`;
+  // [restoration, its teeth], in the order the restorations are listed
+  const plan = () => [...types.keys()]
+    .map(type => [type, [...picked].filter(([, t]) => t === type).map(([n]) => n).sort((a, b) => a - b)])
+    .filter(([, list]) => list.length);
+  const today = new Date();
+  date.min = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map(v => String(v).padStart(2, '0')).join('-');
 
-  function toggle(n, on = !picked.has(n)) {
-    on ? picked.add(n) : picked.delete(n);
-    teeth.get(n).setAttribute('aria-pressed', on);
+  // give a tooth a restoration, or clear it when type is empty
+  function place(n, type) {
+    const b = teeth.get(n);
+    type ? picked.set(n, type) : picked.delete(n);
+    b.className = `tooth ${type ? types.get(type).tone : ''}`;
+    b.setAttribute('aria-pressed', Boolean(type));
+    b.setAttribute('aria-label', `Tooth ${n}${type ? `, ${types.get(type).short}` : ''}`);
+  }
+  function toggle(n) {
+    const type = chosen('plan-type');
+    place(n, picked.get(n) === type ? '' : type);
     summarise();
   }
   function summarise() {
-    const list = sorted();
-    const unit = list.length === 1 ? 'tooth' : 'teeth';
-    use.disabled = !list.length;
-    $('#count').textContent = list.length;
-    $('#count-label').textContent = `${unit} selected`;
-    summary.textContent = list.length
-      ? `${chosen('plan-type')}, shade ${chosen('plan-shade')}, ${list.length} ${unit}`
+    const now = types.get(chosen('plan-type'));
+    const list = plan();
+    const shade = chosen('plan-shade');
+    $('#place').className = `place ${now.tone}`;
+    $('#place b').textContent = now.short;
+    $('#system-field').hidden = !list.some(([type]) => type === 'Implant restoration');
+    use.disabled = !picked.size;
+    $('#count').textContent = picked.size;
+    $('#count-label').textContent = `${picked.size === 1 ? 'tooth' : 'teeth'} selected`;
+    summary.textContent = picked.size
+      ? `${count(picked.size)}, ${list.length === 1 ? types.get(list[0][0]).short : `${list.length} restoration types`}, shade ${shade}`
       : 'Tap a tooth on the chart to begin.';
-    chips.replaceChildren(...list.map(n => {
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = `${n} \u00d7`;
-      b.setAttribute('aria-label', `Remove tooth ${n}`);
-      b.addEventListener('click', () => { toggle(n, false); teeth.get(n).focus(); });
-      li.append(b);
-      return li;
+    groups.replaceChildren(...list.map(([type, numbers]) => {
+      const { short, tone } = types.get(type);
+      const group = document.createElement('div');
+      group.className = tone;
+      const title = document.createElement('p');
+      title.textContent = short;
+      const ul = document.createElement('ul');
+      ul.setAttribute('aria-label', `${short}: press a tooth to remove it`);
+      ul.append(...numbers.map(n => {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = `${n} \u00d7`;
+        b.setAttribute('aria-label', `Remove tooth ${n}`);
+        b.addEventListener('click', () => { place(n, ''); summarise(); teeth.get(n).focus(); });
+        li.append(b);
+        return li;
+      }));
+      group.append(title, ul);
+      return group;
     }));
-    $$('[data-arch]').forEach(b => b.setAttribute('aria-pressed', jaws[b.dataset.arch].every(n => picked.has(n))));
+    $$('[data-arch]').forEach(b => b.setAttribute('aria-pressed', jaws[b.dataset.arch].every(n => picked.get(n) === chosen('plan-type'))));
   }
   $$('[data-arch]').forEach(b => b.addEventListener('click', () => {
+    const type = chosen('plan-type');
     const list = jaws[b.dataset.arch];
-    const on = !list.every(n => picked.has(n));
-    list.forEach(n => toggle(n, on));
+    const full = list.every(n => picked.get(n) === type);
+    list.forEach(n => place(n, full ? '' : type));
+    summarise();
   }));
   planner.addEventListener('change', summarise);
-  $('#clear-plan').addEventListener('click', () => [...picked].forEach(n => toggle(n, false)));
+  $('#clear-plan').addEventListener('click', () => { [...picked.keys()].forEach(n => place(n, '')); summarise(); });
+
+  // Add the outline below whatever is already written; adding again replaces only the earlier outline
+  let added = '';
   use.addEventListener('click', () => {
     const form = $('.form');
-    form.elements.Service.value = chosen('plan-type');
-    form.elements.Message.value = `Case outline: ${summary.textContent} (${sorted().join(', ')})`;
+    const { Service, Message, Name } = form.elements;
+    const list = plan();
+    const outline = [
+      'Case outline (FDI numbering)',
+      ...list.map(([type, numbers]) => `- ${type}: ${numbers.join(', ')} (${count(numbers.length)})`),
+      `- Shade: ${chosen('plan-shade')}`,
+      !$('#system-field').hidden && system.value.trim() && `- Implant system: ${system.value.trim()}`,
+      date.value && `- Date needed: ${date.value}`
+    ].filter(Boolean).join('\n');
+    Service.value = list.length === 1 ? list[0][0] : 'Several / not sure';
+    Message.value = added && Message.value.includes(added)
+      ? Message.value.replace(added, () => outline)
+      : [Message.value.trimEnd(), outline].filter(Boolean).join('\n\n');
+    added = outline;
+    Message.rows = Math.min(14, Math.max(4, Message.value.split('\n').length + 1));
+    Message.dispatchEvent(new Event('input', { bubbles: true }));
     $('#quote').scrollIntoView();
-    form.elements.Name.focus({ preventScroll: true });
+    Name.focus({ preventScroll: true });
   });
   app.hidden = false;
   $('.planner-off').remove();
