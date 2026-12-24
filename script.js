@@ -28,78 +28,305 @@
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // Hero lens: the design view follows the pointer across the crown
-  const lens = $('[data-lens]');
-  const aim = e => {
-    const r = lens.getBoundingClientRect();
-    lens.style.setProperty('--x', `${(e.clientX - r.left) / r.width * 100}%`);
-    lens.style.setProperty('--y', `${(e.clientY - r.top) / r.height * 100}%`);
-  };
-  lens.addEventListener('pointermove', aim);
-  lens.addEventListener('pointerdown', aim);
-  const heroCad = $('#hero-cad');
-  heroCad.addEventListener('click', () => {
-    const on = lens.classList.toggle('full');
-    heroCad.setAttribute('aria-pressed', on);
-    heroCad.textContent = on ? 'Show finished crown' : 'Show full design view';
-  });
+  // Hero: one crown goes from scan to finished restoration
+  {
+    const stage = $('.stage');
+    const box = $('.flow');
+    const canvas = $('canvas', box);
+    const ctx = canvas.getContext('2d');
+    const steps = $$('.flow-steps button');
+    const text = $('.flow-text');
+    const play = $('.flow-play');
+    const SIZE = 1100;
+    const DURATION = [3600, 4200, 4800, 5000];
+    const TEXT = [
+      'Your scan file or impression arrives.',
+      'Margin, contacts and bite are designed in CAD.',
+      'The crown is milled from a zirconia blank.',
+      'Sintered, glazed and checked before dispatch.'
+    ];
+    const solid = $('img', box);
+    const cad = new Image();
+    cad.src = 'assets/img/crown-cad.webp';
 
-  // Hero background: drifting scan points that link up like a design mesh
-  const hero = $('.hero');
-  const canvas = $('.fx-points');
-  const ctx = canvas.getContext('2d');
-  let w = 0, h = 0, dots = [], frame = 0, visible = true, mouse = null;
-  const size = () => {
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    w = canvas.clientWidth; h = canvas.clientHeight;
-    canvas.width = w * ratio; canvas.height = h * ratio;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    dots = Array.from({ length: Math.min(90, Math.round(w * h / 14000)) }, (_, i) => ({
-      x: Math.random() * w, y: Math.random() * h,
-      vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
-      r: Math.random() * 1.6 + .8, gold: i % 3 === 0
-    }));
-    paint();
-  };
-  const link = (a, b, reach, rgb) => {
-    const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (d >= reach) return;
-    ctx.strokeStyle = `rgba(${rgb}, ${(1 - d / reach) * .4})`;
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  };
-  function paint() {
-    ctx.clearRect(0, 0, w, h);
-    dots.forEach((p, i) => {
-      for (let k = i + 1; k < dots.length; k++) link(p, dots[k], 120, '157, 180, 255');
-      if (mouse) link(p, mouse, 190, '243, 217, 159');
-      ctx.fillStyle = p.gold ? 'rgba(243, 217, 159, .85)' : 'rgba(157, 180, 255, .7)';
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+    let step = 0, time = 0, last = 0, frame = 0, visible = true, playing = !calm, mouse = null;
+    let points = [], margin = [], chips = [], matte, glazed, mesh, blank, milled = 0;
+
+    const layer = () => Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE });
+    const clamp = v => Math.max(0, Math.min(1, v));
+    const ease = v => v < .5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2;
+
+    // Scan points and the margin line are read from the shape of the crown itself
+    const survey = () => {
+      try {
+        const probe = layer().getContext('2d', { willReadFrequently: true });
+        probe.drawImage(solid, 0, 0, SIZE, SIZE);
+        const data = probe.getImageData(0, 0, SIZE, SIZE).data;
+        const inside = (x, y) => data[(y * SIZE + x) * 4 + 3] > 240;
+        for (let y = 250; y < 880; y += 15) {
+          for (let x = 220 + (y % 2) * 7; x < 880; x += 15) {
+            if (inside(x, y)) points.push({ x: x + Math.random() * 6 - 3, y: y + Math.random() * 6 - 3, l: data[(y * SIZE + x) * 4] / 255 });
+          }
+        }
+        for (let x = 262; x < 838; x += 6) {
+          for (let y = 880; y > 300; y--) if (inside(x, y)) { margin.push({ x, y: y - 22 }); break; }
+        }
+      } catch (e) {
+        // pages opened straight from disk cannot read pixels: use a plain outline
+        points = [];
+        for (let y = 320; y < 820; y += 17) {
+          for (let x = 260; x < 840; x += 17) {
+            if (((x - 548) / 290) ** 2 + ((y - 560) / 255) ** 2 < 1) points.push({ x, y, l: .7 });
+          }
+        }
+        margin = Array.from({ length: 60 }, (_, i) => {
+          const a = Math.PI * (1 - i / 59);
+          return { x: 548 + Math.cos(a) * 270, y: 640 + Math.sin(a) * 165 };
+        });
+      }
+      // unglazed zirconia looks flat and chalky; the soft shadow is darkened to suit the night stage
+      const tone = (picture, chalk) => {
+        const out = layer();
+        const o = out.getContext('2d', { willReadFrequently: true });
+        o.drawImage(picture, 0, 0, SIZE, SIZE);
+        try {
+          const image = o.getImageData(0, 0, SIZE, SIZE), d = image.data;
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 200) { d[i] = 3; d[i + 1] = 6; d[i + 2] = 20; }
+            else if (chalk) [214, 210, 200].forEach((v, k) => { d[i + k] += (v - d[i + k]) * .62; });
+          }
+          o.putImageData(image, 0, 0);
+        } catch (e) { /* opened from disk: keep the picture as it is */ }
+        return out;
+      };
+      matte = tone(solid, true);
+      glazed = tone(solid, false);
+      mesh = tone(cad, false);
+      blank = layer();
+    };
+
+    const fillBlank = () => {
+      const b = blank.getContext('2d');
+      b.globalCompositeOperation = 'source-over';
+      b.clearRect(0, 0, SIZE, SIZE);
+      const g = b.createLinearGradient(200, 200, 900, 950);
+      g.addColorStop(0, '#f4f0e6');
+      g.addColorStop(1, '#a9a598');
+      b.fillStyle = g;
+      b.beginPath(); b.arc(550, 560, 395, 0, 7); b.fill();
+      b.strokeStyle = 'rgba(255, 255, 255, .55)';
+      b.lineWidth = 3;
+      for (let r = 70; r < 395; r += 65) { b.beginPath(); b.arc(550, 560, r, 0, 7); b.stroke(); }
+      milled = 0; chips = [];
+    };
+
+    // the cutter sweeps the blank row by row
+    const ROWS = 8;
+    const toolAt = p => {
+      const s = Math.min(p * ROWS, ROWS - 1e-6), row = Math.floor(s), u = s - row;
+      return { x: 140 + 820 * (row % 2 ? 1 - u : u), y: 215 + row * 100 + Math.sin(u * 14) * 10 };
+    };
+
+    const sweepLine = (at, vertical) => {
+      ctx.save();
+      ctx.strokeStyle = '#f3d99f';
+      ctx.shadowColor = '#f3d99f';
+      ctx.shadowBlur = 26;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      if (vertical) { ctx.moveTo(at, 210); ctx.lineTo(at, 900); } else { ctx.moveTo(190, at); ctx.lineTo(910, at); }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawPoints = (edge, alpha) => {
+      points.forEach(p => {
+        if (p.x > edge) return;
+        const fresh = edge - p.x < 60;
+        ctx.fillStyle = fresh ? `rgba(243, 217, 159, ${alpha})` : `rgba(165, 190, 255, ${alpha * (.3 + p.l * .7)})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, fresh ? 5 : 3.4, 0, 7); ctx.fill();
+      });
+    };
+
+    const drawMargin = p => {
+      const n = Math.round(margin.length * p);
+      if (n < 2) return;
+      ctx.save();
+      ctx.strokeStyle = '#f3d99f';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([16, 12]);
+      ctx.beginPath();
+      margin.slice(0, n).forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](q.x, q.y));
+      ctx.stroke();
+      ctx.restore();
+      const tip = margin[n - 1];
+      if (p < 1) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(tip.x, tip.y, 9, 0, 7); ctx.fill(); }
+    };
+
+    const clipped = (x, y, w, h, draw) => {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      draw();
+      ctx.restore();
+    };
+
+    const drawTool = (t, now) => {
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(.32);
+      const metal = ctx.createLinearGradient(-30, 0, 30, 0);
+      metal.addColorStop(0, '#5d6785');
+      metal.addColorStop(.45, '#eef1fa');
+      metal.addColorStop(1, '#4a5270');
+      ctx.fillStyle = metal;
+      ctx.fillRect(-30, -330, 60, 150);
+      ctx.fillRect(-13, -190, 26, 170);
+      ctx.beginPath(); ctx.arc(0, -8, 24, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#39405c';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 4; i++) {
+        const o = ((now / 70 + i * 12) % 48) - 24;
+        ctx.beginPath(); ctx.moveTo(o, -28); ctx.lineTo(o + 8, 12); ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    const glint = (x, y, k) => {
+      if (k <= 0) return;
+      const r = 52 * k;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = `rgba(255, 250, 232, ${k})`;
+      ctx.shadowColor = '#f3d99f';
+      ctx.shadowBlur = 30;
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      [[r, 0], [0, r], [-r, 0], [0, -r]].forEach(([px, py]) => ctx.quadraticCurveTo(0, 0, px, py));
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const paint = (now = 0) => {
+      const p = clamp(time / DURATION[step]);
+      ctx.setTransform(canvas.width / SIZE, 0, 0, canvas.height / SIZE, 0, 0);
+      ctx.clearRect(0, 0, SIZE, SIZE);
+      steps.forEach((b, i) => b.firstElementChild.style.setProperty('--p', i < step ? 1 : i > step ? 0 : p));
+
+      if (step === 0) {
+        const edge = 200 + 760 * ease(clamp(p / .85));
+        drawPoints(edge, 1);
+        if (p < .85) sweepLine(edge, true);
+      } else if (step === 1) {
+        const edge = 240 + 860 * ease(clamp(p / .45));
+        clipped(0, edge, SIZE, SIZE - edge, () => drawPoints(1000, .8));
+        clipped(0, 0, SIZE, edge, () => ctx.drawImage(mesh, 0, 0));
+        if (p < .45) sweepLine(edge, false);
+        drawMargin(clamp((p - .5) / .38));
+      } else if (step === 2) {
+        const cut = clamp(p / .92);
+        if (cut < milled) fillBlank();
+        const b = blank.getContext('2d');
+        b.globalCompositeOperation = 'destination-out';
+        b.lineWidth = 150; b.lineCap = 'round';
+        const span = Math.ceil((cut - milled) * 500);
+        for (let i = 0; i < span; i++) {
+          const from = toolAt(milled + (cut - milled) * i / span), to = toolAt(milled + (cut - milled) * (i + 1) / span);
+          if (Math.abs(to.y - from.y) > 50) continue;
+          b.beginPath(); b.moveTo(from.x, from.y); b.lineTo(to.x, to.y); b.stroke();
+        }
+        milled = cut;
+        ctx.drawImage(matte, 0, 0);
+        ctx.drawImage(blank, 0, 0);
+        const t = toolAt(cut);
+        if (cut < 1 && playing) {
+          for (let i = 0; i < 3; i++) chips.push({ x: t.x, y: t.y, vx: Math.random() * 14 - 7, vy: -Math.random() * 9, life: 1 });
+        }
+        chips = chips.filter(c => c.life > 0);
+        chips.forEach(c => {
+          c.x += c.vx; c.y += c.vy; c.vy += .7; c.life -= .03;
+          ctx.fillStyle = `rgba(246, 240, 224, ${c.life})`;
+          ctx.fillRect(c.x, c.y, 8, 8);
+        });
+        if (cut < 1) drawTool(t, now);
+      } else {
+        const edge = 240 + 860 * ease(clamp(p / .42));
+        clipped(0, edge, SIZE, SIZE - edge, () => ctx.drawImage(matte, 0, 0));
+        clipped(0, 0, SIZE, edge, () => ctx.drawImage(glazed, 0, 0));
+        if (p < .42) sweepLine(edge, false);
+        [[335, 405, .46], [567, 450, .58], [760, 350, .7]].forEach(([x, y, at]) => glint(x, y, Math.sin(Math.PI * clamp((p - at) / .2))));
+        // move across the finished crown to check it against its design
+        if (mouse) {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 170, 0, 7); ctx.clip();
+          ctx.clearRect(0, 0, SIZE, SIZE);
+          ctx.drawImage(mesh, 0, 0);
+          ctx.restore();
+          ctx.strokeStyle = '#f3d99f'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 170, 0, 7); ctx.stroke();
+        }
+      }
+    };
+
+    // show step i; when paused it is shown as completed
+    const go = i => {
+      step = i;
+      time = playing ? 0 : DURATION[i];
+      stage.dataset.stage = i;
+      text.textContent = TEXT[i];
+      steps.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+      if (i === 2 && matte) fillBlank();
+      if (matte) paint();
+    };
+
+    const tick = now => {
+      const passed = last ? Math.min(now - last, 60) : 0;
+      last = now;
+      time += passed;
+      if (time >= DURATION[step]) go((step + 1) % 4);
+      paint(now);
+      frame = requestAnimationFrame(tick);
+    };
+    const run = () => {
+      cancelAnimationFrame(frame);
+      last = 0;
+      play.textContent = playing ? 'Pause' : 'Play process';
+      if (matte && visible && playing) frame = requestAnimationFrame(tick);
+    };
+
+    const aim = e => {
+      if (step !== 3) { mouse = null; return; }
+      const r = canvas.getBoundingClientRect();
+      mouse = { x: (e.clientX - r.left) / r.width * SIZE, y: (e.clientY - r.top) / r.height * SIZE };
+      if (!playing) paint();
+    };
+    box.addEventListener('pointermove', aim);
+    box.addEventListener('pointerdown', aim);
+    box.addEventListener('pointerleave', () => { mouse = null; if (!playing && matte) paint(); });
+    steps.forEach((b, i) => b.addEventListener('click', () => { go(i); run(); }));
+    play.addEventListener('click', () => {
+      playing = !playing;
+      if (playing && time >= DURATION[step]) go(step === 3 ? 0 : step);
+      run();
     });
+
+    const ready = img => img.decode ? img.decode() : new Promise((ok, no) => { img.onload = ok; img.onerror = no; });
+    Promise.all([ready(solid), ready(cad)]).then(() => {
+      survey();
+      const size = () => {
+        const side = Math.round(box.clientWidth * Math.min(devicePixelRatio || 1, 2));
+        if (!side || side === canvas.width) return;
+        canvas.width = canvas.height = side;
+        paint();
+      };
+      new ResizeObserver(size).observe(box);
+      size();
+      box.classList.add('ready');
+      go(calm ? 3 : 0);
+      if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe(stage);
+      run();
+    }).catch(() => { $('.flow-ui').hidden = true; });
   }
-  const tick = () => {
-    dots.forEach(p => {
-      p.x = (p.x + p.vx + w) % w;
-      p.y = (p.y + p.vy + h) % h;
-    });
-    paint();
-    frame = requestAnimationFrame(tick);
-  };
-  // run only while the hero is on screen and the visitor has not asked for less motion
-  const run = () => {
-    cancelAnimationFrame(frame);
-    hero.classList.toggle('paused', !visible);
-    if (visible && !calm) frame = requestAnimationFrame(tick);
-  };
-  hero.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
-    const r = canvas.getBoundingClientRect();
-    mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
-  });
-  hero.addEventListener('pointerleave', () => { mouse = null; });
-  new ResizeObserver(() => { if (canvas.clientWidth !== w || canvas.clientHeight !== h) size(); }).observe(canvas);
-  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe(hero);
-  size();
-  run();
 
   // Gallery: design view on demand, and "Request this" fills the form
   $$('.flip').forEach(b => b.addEventListener('click', () => {

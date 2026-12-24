@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500..700;1,500..700&family=Montserrat:wght@300..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://rahihosen.github.io/Meixiao-dental/#org", "name": "Meixiao Dental", "url": "https://rahihosen.github.io/Meixiao-dental/", "logo": "https://rahihosen.github.io/Meixiao-dental/assets/logo.svg", "description": "Outsourcing dental laboratory for dentists, dental clinics, dental groups and dental laboratories.", "knowsAbout": ["Zirconia crowns & bridges", "Implant restorations", "E.max restorations", "PFM crowns & bridges", "Dentures", "Cobalt-chrome frameworks", "PEEK & PMMA restorations", "Digital design & manufacturing"], "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Dental laboratory services", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Zirconia crowns & bridges", "description": "Monolithic options for posterior strength and layered options for anterior appearance, designed from your scan.", "provider": {"@id": "https://rahihosen.github.io/Meixiao-dental/#org"}}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Implant restorations", "description": "Implant crowns, bridges and custom abutments. Tell us the system and platform.", "provider": {"@id": "https://rahihosen.github.io/Meixiao-dental/#org"}}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "E.max restorations", "description": "Lithium disilicate crowns, inlays, onlays and veneers for aesthetic cases.", "provider": {"@id": "https://rahihosen.github.io/Meixiao-dental/#org"}}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "PFM crowns & bridges", "description": "Metal-ceramic restorations built to your shade and design notes.", "provider": {"@id": "https://rahihosen.github.io/Meixiao-dental/#org"}}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Dentures", "description": "Full and partial dentures in acrylic or flexible materials.", "provider": {"@id": "https://rahihosen.github.io/Meixiao-dental/#org"}}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Cobalt-chrome frameworks", "description": "Frameworks for removable and fixed prosthetics.", "provider": {"@id": "https://rahihosen.github.io/Meixiao-dental/#org"}}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "PEEK & PMMA restorations", "description": "PEEK frameworks and PMMA restorations.", "provider": {"@id": "https://rahihosen.github.io/Meixiao-dental/#org"}}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Digital design & manufacturing", "description": "CAD design and CAM milling from your STL, PLY or OBJ scan files, with fewer manual steps between.", "provider": {"@id": "https://rahihosen.github.io/Meixiao-dental/#org"}}}]}}, {"@type": "WebSite", "@id": "https://rahihosen.github.io/Meixiao-dental/#site", "url": "https://rahihosen.github.io/Meixiao-dental/", "name": "Meixiao Dental", "publisher": {"@id": "https://rahihosen.github.io/Meixiao-dental/#org"}}, {"@type": "FAQPage", "@id": "https://rahihosen.github.io/Meixiao-dental/#faqpage", "mainEntity": [{"@type": "Question", "name": "Who do you work with?", "acceptedAnswer": {"@type": "Answer", "text": "Dental clinics, dental groups and independent dental laboratories that want an outsourcing partner."}}, {"@type": "Question", "name": "What restorations does Meixiao Dental make?", "acceptedAnswer": {"@type": "Answer", "text": "Zirconia crowns and bridges, implant restorations, E.max restorations, PFM crowns and bridges, dentures, cobalt-chrome frameworks, and PEEK and PMMA restorations."}}, {"@type": "Question", "name": "How do I send a digital case?", "acceptedAnswer": {"@type": "Answer", "text": "Request a quote. We reply with the upload method for your STL, PLY or OBJ scan files and prescription."}}, {"@type": "Question", "name": "Can I send physical impressions?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Disinfect and pack them securely, include the prescription, and ask us for the shipping address first."}}, {"@type": "Question", "name": "How long does a case take?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on the restoration, the number of units and shipping distance. We confirm the date with your quote."}}, {"@type": "Question", "name": "Can I try you with a single case?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Start with one case so you can judge fit and finish before sending more."}}]}]}</script>
 </head>
 <body id="top">
@@ -36,10 +36,6 @@
 <main id="main">
 
   <section class="hero">
-    <div class="fx" aria-hidden="true">
-      <i class="fx-grid"></i><i class="fx-glow g1"></i><i class="fx-glow g2"></i><i class="fx-glow g3"></i>
-      <canvas class="fx-points"></canvas><i class="fx-scan"></i>
-    </div>
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker">Outsourcing dental laboratory</p>
@@ -50,16 +46,24 @@
           <a href="#builder" class="btn btn-line">Build your case</a>
         </div>
       </div>
-      <div class="stage">
-        <div class="lens" data-lens>
-          <img class="solid" src="assets/img/crown.webp" alt="3D illustration of a zirconia molar crown" width="1100" height="1100" fetchpriority="high">
-          <img class="cad" src="assets/img/crown-cad.webp" alt="" width="1100" height="1100" fetchpriority="high">
-          <span class="ring" aria-hidden="true"></span>
+      <div class="stage" data-stage="3">
+        <div class="flow">
+          <img src="assets/img/crown.webp" alt="3D illustration of a zirconia molar crown" width="1100" height="1100" fetchpriority="high">
+          <canvas aria-hidden="true"></canvas>
         </div>
         <ul class="notes" aria-hidden="true"><li class="n1">Occlusion</li><li class="n2">Contacts</li><li class="n3">Margin</li></ul>
-        <div class="stage-foot">
-          <p>3D illustration. Move across the crown to see its design view.</p>
-          <button type="button" class="chip" id="hero-cad" aria-pressed="false">Show full design view</button>
+        <div class="flow-ui">
+          <ol class="flow-steps" aria-label="From scan to crown">
+            <li><button type="button" data-step="0"><i></i>Scan</button></li>
+            <li><button type="button" data-step="1"><i></i>Design</button></li>
+            <li><button type="button" data-step="2"><i></i>Mill</button></li>
+            <li><button type="button" data-step="3" aria-current="step"><i></i>Finish</button></li>
+          </ol>
+          <div class="stage-foot">
+            <p class="flow-text">Sintered, glazed and checked before dispatch.</p>
+            <button type="button" class="chip flow-play">Pause</button>
+          </div>
+          <p class="flow-hint">Illustration of a typical zirconia crown workflow.</p>
         </div>
       </div>
     </div>
@@ -416,6 +420,6 @@
 </footer>
 
 <div class="dock" aria-label="Quick actions" role="group"><a href="#builder" class="btn btn-line">Build case</a><a href="#quote" class="btn">Request a quote</a></div>
-<script src="script.js?v=6"></script>
+<script src="script.js?v=7"></script>
 </body>
 </html>
